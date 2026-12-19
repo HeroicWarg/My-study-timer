@@ -51,4 +51,4 @@ so installed copies pick up the new version.
 
 Data is stored per browser and per device; it does not sync between devices.
 Use **avatar → Export backup** to save a JSON file and **Import backup** to restore it on another device.
-**Clear sample data** removes only the demo sessions. **Reset / Clear all data** wipes everything.
+**Reset / Clear all data** wipes everything.

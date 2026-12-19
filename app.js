@@ -84,7 +84,7 @@
     let raw = null;
     try { raw = JSON.parse(localStorage.getItem(KEY)); } catch (e) { raw = null; }
     if (!raw || typeof raw !== 'object') {
-      raw = { settings: defaultSettings(), sessions: generateSeed(), labels: defaultLabels(), tasks: defaultTasks(), currentLabel: '', earned: {}, seeded: true };
+      raw = { settings: defaultSettings(), sessions: [], labels: defaultLabels(), tasks: [], currentLabel: '', earned: {} };
       state = raw;
       checkAchievements(true);
       saveState();
@@ -97,6 +97,11 @@
     raw.settings.style = Object.assign(defaultSettings().style, raw.settings.style || {});
     raw.settings.stopwatch = Object.assign(defaultSettings().stopwatch, raw.settings.stopwatch || {});
     raw.sessions = Array.isArray(raw.sessions) ? raw.sessions : [];
+    // Sample data has been removed from the app: drop any demo sessions and sample tasks left over
+    raw.sessions = raw.sessions.filter((s) => s && !s.seed);
+    const SAMPLE_TASKS = ['Finish chapter 4 problem set', 'Review flashcards', 'Outline essay intro'];
+    if (Array.isArray(raw.tasks)) raw.tasks = raw.tasks.filter((t) => !SAMPLE_TASKS.includes(t.text));
+    delete raw.seeded;
     raw.labels = Array.isArray(raw.labels) ? raw.labels : defaultLabels();
     raw.tasks = Array.isArray(raw.tasks) ? raw.tasks : [];
     raw.earned = raw.earned || {};
@@ -107,58 +112,6 @@
     try { localStorage.setItem(KEY, JSON.stringify(state)); }
     catch (e) { toast('Could not save. Browser storage may be full.'); }
   }
-  function defaultTasks() {
-    return [
-      { id: uid(), text: 'Finish chapter 4 problem set', done: false },
-      { id: uid(), text: 'Review flashcards', done: true },
-      { id: uid(), text: 'Outline essay intro', done: false },
-    ];
-  }
-
-  /* Seed data: ~150 days of realistic sessions, flagged seed:true so they can be cleared. */
-  function generateSeed() {
-    let s = 20261219 ^ (Date.now() / DAY | 0);
-    const rnd = () => { s |= 0; s = (s + 0x6D2B79F5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
-    const pick = (a) => a[Math.floor(rnd() * a.length)];
-    const subjects = ['Math', 'Math', 'Physics', 'Chemistry', 'English', 'Coding', 'Coding', ''];
-    const notes = ['Integration by parts', 'Past paper Q1–Q6', 'Lab report draft', 'Vocab + reading', 'Built the login page', 'Kinematics revision', 'Organic reactions', 'Flashcards', ''];
-    const weekdayBias = [0.55, 1.0, 0.95, 1.05, 0.9, 1.25, 0.6]; // Sun..Sat
-    const out = [];
-    const now = Date.now();
-    const today = startOfDay();
-    const DAYS = 150;
-    for (let i = DAYS; i >= 0; i--) {
-      const day = addDays(today, -i);
-      const wd = day.getDay();
-      const recent = i <= 9; // keep a live streak going
-      if (!recent && rnd() > 0.68 * weekdayBias[wd]) continue;
-      let count = i === 0 ? 2 : 1 + Math.floor(rnd() * 2.6 * weekdayBias[wd]);
-      let hour = 7 + rnd() * 9;
-      if (rnd() < 0.06) hour = 6 + rnd() * 0.6;        // early bird
-      for (let k = 0; k < count; k++) {
-        const mode = pick(['timer', 'timer', 'pomodoro', 'pomodoro', 'stopwatch']);
-        let planned = mode === 'pomodoro' ? 25 * 60 : mode === 'stopwatch' ? null : pick([25, 45, 45, 60, 90, 120]) * 60;
-        let dur;
-        if (planned) dur = rnd() < 0.72 ? planned : Math.round(planned * (0.25 + rnd() * 0.65));
-        else dur = Math.round((20 + rnd() * 80) * 60);
-        if (i === 0) { planned = 25 * 60; dur = k === 0 ? 25 * 60 : 17 * 60; }
-        let start = day.getTime() + hour * 3600e3;
-        if (i === 0) start = Math.min(start, now - (count - k) * 50 * 60e3);
-        if (start < day.getTime()) continue;
-        const end = start + dur * 1000;
-        if (end > now) continue;
-        out.push({ id: uid(), start: Math.round(start), end: Math.round(end), dur, planned, subject: pick(subjects), notes: rnd() < 0.25 ? pick(notes) : '', mode, seed: true });
-        hour += dur / 3600 + 0.3 + rnd() * 2.5;
-        if (hour > 23.4) break;
-      }
-      if (!recent && rnd() < 0.03) { // night owl
-        const st = day.getTime() + (23 * 60 + 10) * 60e3;
-        if (st + 30 * 60e3 < now) out.push({ id: uid(), start: st, end: st + 30 * 60e3, dur: 1800, planned: 1800, subject: 'Coding', notes: 'Late-night bug hunt', mode: 'timer', seed: true });
-      }
-    }
-    return out;
-  }
-
   /* ------------------------------------------------------------------------
      3. Stats
      ------------------------------------------------------------------------ */
@@ -1623,7 +1576,6 @@
      ------------------------------------------------------------------------ */
   function openSettings() {
     const s = state.settings;
-    const seedCount = state.sessions.filter((x) => x.seed).length;
     openModal(`
       <h2>Profile & settings</h2>
       <p class="sub-t">Everything is stored on this device only.</p>
@@ -1644,7 +1596,6 @@
           ${'Notification' in window && Notification.permission === 'default' ? '<button class="btn ghost sm" id="notifBtn" type="button">Enable alerts</button>' : ''}
         </div>
         <div class="row gap-s" style="margin-top:10px">
-          ${seedCount ? `<button class="btn danger sm" id="clearSeed" type="button">Clear sample data (${seedCount})</button>` : '<button class="btn ghost sm" id="loadSeed" type="button">Load sample data</button>'}
           <button class="btn danger sm" id="resetAll" type="button">Reset / Clear all data</button>
         </div>
         <p class="cap" id="dzMsg" style="margin:10px 0 0"></p>
@@ -1662,13 +1613,9 @@
       m.querySelector('#exportBtn').onclick = exportData;
       m.querySelector('#importFile').onchange = (e) => importData(e.target.files[0]);
       const nb = m.querySelector('#notifBtn'); if (nb) nb.onclick = () => { Notification.requestPermission().then(() => closeModal()); };
-      const cs = m.querySelector('#clearSeed');
-      if (cs) cs.onclick = () => confirmTwice(cs, 'Tap again to clear sample data', () => { state.sessions = state.sessions.filter((x) => !x.seed); state.seeded = false; onDataChange(); renderAll(); closeModal(); toast('Sample data cleared. Your own sessions were kept.', 'check'); });
-      const ls = m.querySelector('#loadSeed');
-      if (ls) ls.onclick = () => { state.sessions = state.sessions.concat(generateSeed()); state.seeded = true; onDataChange(); renderAll(); closeModal(); toast('Sample data loaded'); };
       const ra = m.querySelector('#resetAll');
       ra.onclick = () => confirmTwice(ra, 'Tap again to erase everything', () => {
-        state.sessions = []; state.tasks = []; state.earned = {}; state.labels = defaultLabels(); state.currentLabel = ''; state.seeded = false;
+        state.sessions = []; state.tasks = []; state.earned = {}; state.labels = defaultLabels(); state.currentLabel = '';
         runs = defaultRuns(); saveRuns();
         onDataChange(); afterRunChange(); renderTasks(); closeModal(); toast('All data cleared. Fresh start.', 'check');
       });
