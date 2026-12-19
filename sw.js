@@ -4,8 +4,8 @@ const VERSION = 'ember-v12';
 const SHELL = [
   './',
   './index.html',
-  './styles.css',
-  './app.js',
+  './styles.css?v=12',
+  './app.js?v=12',
   './manifest.json',
   './icons/icon.svg',
   './icons/icon-192.png',
