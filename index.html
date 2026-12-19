@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0e0e0e">
+  <meta name="color-scheme" content="dark">
+  <meta name="description" content="A minimalist dark study timer with streaks, stats and achievements.">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Ember">
+  <title>Ember · Study Timer</title>
+  <meta name="claude:search" content="A dark, minimalist study timer app with countdown timer, flip clock, Pomodoro and stopwatch modes, a daily goal bar and streak flame. A progress section shows a stats dashboard, GitHub-style heat map, session history and hexagon achievement badges with orange accents.">
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand-wrap">
+    <a class="brand" href="#timer" data-nav="timer" aria-label="Ember home">
+      <svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true"><path d="M16 2.5 27.7 9.25v13.5L16 29.5 4.3 22.75V9.25Z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/><path d="M16 9.5c.8 2.6 4.6 4.4 4.6 8.4a4.6 4.6 0 0 1-9.2 0c0-1.9 1-3 1.9-3.9.2 1.3.9 2 1.7 2.3-.4-2.6.2-4.9 1-6.8Z" fill="currentColor"/></svg>
+      <span class="brand-name">Ember</span>
+    </a>
+      <button class="brand-hint" id="fsHint" type="button" title="Full screen"><kbd id="fsKey">Ctrl</kbd> + <kbd>F</kbd> full screen</button>
+    </div>
+
+    <nav class="mainnav" aria-label="Main">
+      <button class="nav-tab" data-nav="timer" type="button">Timer</button>
+      <div class="nav-dd">
+        <button class="nav-tab" data-nav="progress" id="progressTab" type="button" aria-haspopup="true" aria-expanded="false">
+          Progress
+          <svg class="chev" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 4.5 6 7.5 9 4.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <div class="nav-menu" id="progressMenu" role="menu">
+          <button role="menuitem" data-goto="dashboard" type="button">Dashboard</button>
+          <button role="menuitem" data-goto="sessions" type="button">Sessions</button>
+          <button role="menuitem" data-goto="achievements" type="button">Achievements</button>
+        </div>
+      </div>
+    </nav>
+
+    <div class="utility">
+      <button class="streak-chip" id="streakChip" type="button" aria-label="Current streak" data-goto="dashboard">
+        <svg class="flame" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.2c.9 3.3 5.9 5.6 5.9 11a5.9 5.9 0 0 1-11.8 0c0-2.5 1.3-4 2.5-5.1.2 1.7 1.1 2.7 2.2 3-.5-3.4.3-6.3 1.2-8.9Z"/></svg>
+        <span id="streakCount" class="tnum">0</span>
+      </button>
+      <button class="avatar" id="avatarBtn" type="button" aria-label="Profile and settings"><span id="avatarInitials">A</span></button>
+    </div>
+  </header>
+
+  <main id="app">
+    <!-- ================= TIMER TAB ================= -->
+    <section class="view" id="view-timer" aria-label="Timer">
+      <div class="pillbar" id="modeSwitch" role="tablist" aria-label="Timer mode">
+        <button class="pill" data-mode="timer" role="tab" type="button">Timer<i class="run-dot"></i></button>
+        <button class="pill" data-mode="clock" role="tab" type="button">Clock</button>
+        <button class="pill" data-mode="pomodoro" role="tab" type="button">Pomodoro<i class="run-dot"></i></button>
+        <button class="pill" data-mode="stopwatch" role="tab" type="button">Stopwatch<i class="run-dot"></i></button>
+      </div>
+
+      <div class="stage">
+        <!-- Timer -->
+        <div class="panel" data-panel="timer">
+          <div class="panel-top"><span class="spacer"></span><div class="viewtoggle" data-viewtoggle></div></div>
+          <div class="flipwrap timer-flip" id="tmFlip">
+            <div class="fliprow">
+              <div class="flip-unit"><div class="flip" id="tmH"></div><span class="cd-label">Hours</span></div>
+              <span class="flip-colon">:</span>
+              <div class="flip-unit"><div class="flip" id="tmM"></div><span class="cd-label">Minutes</span></div>
+              <span class="flip-colon">:</span>
+              <div class="flip-unit"><div class="flip" id="tmS"></div><span class="cd-label">Seconds</span></div>
+            </div>
+          </div>
+          <div class="countdown" id="cdDisplay" role="timer" aria-live="off">
+            <div class="cd-unit"><span class="cd-num tnum" id="cdH">00</span><span class="cd-rule"></span><span class="cd-label">Hours</span></div>
+            <span class="cd-colon">:</span>
+            <div class="cd-unit"><span class="cd-num tnum" id="cdM">25</span><span class="cd-rule"></span><span class="cd-label">Minutes</span></div>
+            <span class="cd-colon">:</span>
+            <div class="cd-unit"><span class="cd-num tnum" id="cdS">00</span><span class="cd-rule"></span><span class="cd-label">Seconds</span></div>
+          </div>
+          <div class="cd-progress" aria-hidden="true"><span id="cdBar"></span></div>
+
+          <div class="row wrap center gap-s">
+            <button class="pill ghost" id="setDurBtn" type="button">
+              <svg viewBox="0 0 24 24" class="ico" aria-hidden="true"><circle cx="12" cy="13" r="8" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 9v4l2.5 2M9.5 2.5h5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+              Set duration
+            </button>
+            <div class="presets" id="presets">
+              <button class="pill sm" data-preset="15" type="button">15m</button>
+              <button class="pill sm" data-preset="25" type="button">25m</button>
+              <button class="pill sm" data-preset="45" type="button">45m</button>
+              <button class="pill sm" data-preset="60" type="button">1h</button>
+              <button class="pill sm" data-preset="120" type="button">2h</button>
+            </div>
+          </div>
+
+          <form class="setdur" id="setDurForm" hidden>
+            <label><input type="number" inputmode="numeric" min="0" max="23" id="sdH" value="0"><span>h</span></label>
+            <label><input type="number" inputmode="numeric" min="0" max="59" id="sdM" value="25"><span>m</span></label>
+            <label><input type="number" inputmode="numeric" min="0" max="59" id="sdS" value="0"><span>s</span></label>
+            <button class="pill solid sm" type="submit">Set</button>
+          </form>
+
+          <div class="row center"><div class="labelpick" data-labelpick></div></div>
+
+          <div class="controls">
+            <button class="btn primary" id="tStart" type="button">Start Timer</button>
+            <button class="btn ghost" id="tReset" type="button" hidden>Reset</button>
+          </div>
+        </div>
+
+        <!-- Clock -->
+        <div class="panel" data-panel="clock">
+          <div class="panel-top"><span class="spacer"></span><div class="viewtoggle" data-viewtoggle></div></div>
+          <div class="flipwrap">
+            <div class="fliprow" id="clockTiles">
+              <div class="flip" id="clkH"></div>
+              <div class="flip" id="clkM"></div>
+              <div class="flip small" id="clkS"></div>
+            </div>
+            <span class="ampm" id="clkAmPm">PM</span>
+          </div>
+          <div class="row wrap center gap-s">
+            <span class="pill static" id="clkDate">Saturday, December 19</span>
+            <div class="seg" id="clkFmt" role="group" aria-label="Clock format">
+              <button type="button" data-fmt="12">12h</button>
+              <button type="button" data-fmt="24">24h</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Pomodoro -->
+        <div class="panel" data-panel="pomodoro">
+          <div class="panel-top">
+            <span class="status-pill" id="pomoStatus"><i></i><b>Focus Time</b></span>
+            <span class="muted tnum" id="pomoCount">Session 1</span>
+            <div class="viewtoggle" data-viewtoggle></div>
+            <button class="icon-btn" id="pomoGear" type="button" aria-label="Pomodoro settings">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15.2a3.2 3.2 0 1 0 0-6.4 3.2 3.2 0 0 0 0 6.4Z" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M19.4 13.5a7.6 7.6 0 0 0 0-3l2-1.5-2-3.4-2.3.9a7.5 7.5 0 0 0-2.6-1.5L14.1 2.5h-4l-.4 2.5a7.5 7.5 0 0 0-2.6 1.5l-2.3-.9-2 3.4 2 1.5a7.6 7.6 0 0 0 0 3l-2 1.5 2 3.4 2.3-.9a7.5 7.5 0 0 0 2.6 1.5l.4 2.5h4l.4-2.5a7.5 7.5 0 0 0 2.6-1.5l2.3.9 2-3.4Z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>
+            </button>
+          </div>
+          <div class="flipwrap">
+            <div class="fliprow">
+              <div class="flip" id="pomM"></div>
+              <span class="flip-colon">:</span>
+              <div class="flip" id="pomS"></div>
+            </div>
+          </div>
+          <div class="row center"><div class="labelpick" data-labelpick></div></div>
+          <div class="controls">
+            <button class="btn ghost" id="pReset" type="button">Reset</button>
+            <button class="btn primary" id="pStart" type="button">Start</button>
+            <button class="btn ghost" id="pSkip" type="button">Skip</button>
+          </div>
+          <p class="footnote tnum" id="pomoFoot">0m 0s focused today · Next: Break</p>
+        </div>
+
+        <!-- Stopwatch -->
+        <div class="panel" data-panel="stopwatch">
+          <div class="panel-top">
+            <span class="status-pill idle" id="swStatus"><i></i><b>Ready</b></span>
+            <span class="spacer"></span>
+            <div class="viewtoggle" data-viewtoggle></div>
+            <button class="icon-btn" id="swGear" type="button" aria-label="Stopwatch settings">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15.2a3.2 3.2 0 1 0 0-6.4 3.2 3.2 0 0 0 0 6.4Z" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M19.4 13.5a7.6 7.6 0 0 0 0-3l2-1.5-2-3.4-2.3.9a7.5 7.5 0 0 0-2.6-1.5L14.1 2.5h-4l-.4 2.5a7.5 7.5 0 0 0-2.6 1.5l-2.3-.9-2 3.4 2 1.5a7.6 7.6 0 0 0 0 3l-2 1.5 2 3.4 2.3-.9a7.5 7.5 0 0 0 2.6 1.5l.4 2.5h4l.4-2.5a7.5 7.5 0 0 0 2.6-1.5l2.3.9 2-3.4Z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>
+            </button>
+          </div>
+          <div class="flipwrap">
+            <div class="fliprow">
+              <div class="flip" id="swH"></div>
+              <span class="flip-colon">:</span>
+              <div class="flip" id="swM"></div>
+              <span class="flip-colon">:</span>
+              <div class="flip" id="swS"></div>
+            </div>
+          </div>
+          <div class="row center"><div class="labelpick" data-labelpick></div></div>
+          <div class="controls">
+            <button class="btn primary" id="swStart" type="button">Start</button>
+            <button class="btn ghost" id="swReset" type="button" hidden>Finish</button>
+          </div>
+        </div>
+      </div>
+
+      <p class="full-date" id="fullDate"></p>
+      <p class="full-quote" id="fullQuote"></p>
+      <button class="full-exit" id="fullExit" type="button" aria-label="Exit full screen">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        Exit
+      </button>
+
+      <!-- Daily goal -->
+      <div class="card goal" id="goalCard">
+        <div class="goal-head">
+          <span class="goal-title">Daily goal</span>
+          <button class="goal-edit" id="goalEditBtn" type="button" aria-label="Edit daily goal"><span id="goalLabel" class="tnum">8h 0m</span>
+            <svg viewBox="0 0 24 24" class="ico" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>
+          </button>
+        </div>
+        <div class="goal-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" id="goalTrack"><span id="goalFill"></span></div>
+        <div class="goal-foot tnum"><span id="goalElapsed">00h 00m elapsed</span><span id="goalRemain">8h 0m remaining</span></div>
+      </div>
+
+      <!-- Dock -->
+      <nav class="dock" aria-label="Tools">
+        <button class="dock-btn" id="dockTasks" type="button">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="m3.5 6 1.2 1.2L7 5M3.5 12l1.2 1.2L7 11M3.5 18l1.2 1.2L7 17" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <span>Tasks</span><b class="badge" id="taskBadge" hidden>0</b>
+        </button>
+        <button class="dock-btn" id="dockSound" type="button">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path class="wave" d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+          <span>Sound</span><b class="live-dot" id="soundDot" hidden></b>
+        </button>
+        <button class="dock-btn" id="dockStyle" type="button">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18c1.2 0 1.8-.8 1.8-1.7 0-1.2-1-1.5-1-2.6 0-1 .8-1.7 1.8-1.7H17a4 4 0 0 0 4-4C21 6.6 17 3 12 3Z" fill="none" stroke="currentColor" stroke-width="1.7"/><circle cx="7.5" cy="11" r="1.3" fill="currentColor"/><circle cx="10.5" cy="7" r="1.3" fill="currentColor"/><circle cx="15.5" cy="7.5" r="1.3" fill="currentColor"/></svg>
+          <span>Style</span>
+        </button>
+        <button class="dock-btn" id="dockMini" type="button">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.7"/><rect x="12" y="11.5" width="6.5" height="5" rx="1.2" fill="currentColor"/></svg>
+          <span>Mini</span>
+        </button>
+        <button class="dock-btn" id="dockFull" type="button">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <span>Full screen</span>
+        </button>
+      </nav>
+    </section>
+
+    <!-- ================= PROGRESS TAB ================= -->
+    <section class="view" id="view-progress" aria-label="Progress">
+      <div class="prog-head">
+        <div>
+          <h1 id="greeting">Good evening, Ankit</h1>
+          <p class="muted" id="todayDate">Saturday, December 19</p>
+        </div>
+        <div class="pillbar" id="progSwitch" role="tablist" aria-label="Progress views">
+          <button class="pill" data-sub="dashboard" role="tab" type="button">Dashboard</button>
+          <button class="pill" data-sub="sessions" role="tab" type="button">Sessions</button>
+          <button class="pill" data-sub="achievements" role="tab" type="button">Achievements</button>
+        </div>
+      </div>
+      <div class="sub" id="sub-dashboard"></div>
+      <div class="sub" id="sub-sessions"></div>
+      <div class="sub" id="sub-achievements"></div>
+    </section>
+  </main>
+
+  <!-- Mini timer (moves into a Picture-in-Picture window when supported) -->
+  <div class="mini" id="mini" hidden>
+    <div class="mini-label" id="miniLabel">Timer</div>
+    <div class="mini-time tnum" id="miniTime">25:00</div>
+    <div class="mini-ctrl">
+      <button class="btn primary sm" id="miniToggle" type="button">Start</button>
+      <button class="btn ghost sm" id="miniClose" type="button" aria-label="Close mini timer">Close</button>
+    </div>
+  </div>
+
+  <!-- Tasks drawer -->
+  <aside class="drawer" id="tasksDrawer" aria-label="Tasks" hidden>
+    <div class="drawer-head">
+      <h2>Tasks</h2>
+      <button class="icon-btn" data-close-drawer type="button" aria-label="Close tasks">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+      </button>
+    </div>
+    <form class="task-add" id="taskForm">
+      <input type="text" id="taskInput" placeholder="Add a task and press Enter" maxlength="140" autocomplete="off">
+      <button class="pill solid sm" type="submit">Add</button>
+    </form>
+    <ul class="task-list" id="taskList"></ul>
+    <button class="link-btn" id="taskClearDone" type="button">Clear completed</button>
+  </aside>
+  <div class="scrim" id="scrim" hidden></div>
+
+  <div class="popover" id="popover" hidden></div>
+  <div class="modal" id="modal" hidden role="dialog" aria-modal="true"><div class="modal-card" id="modalCard"></div></div>
+  <div class="tooltip" id="tooltip" hidden></div>
+  <div class="toasts" id="toasts" aria-live="polite"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>
