@@ -194,15 +194,32 @@
     const goal = state.settings.dailyGoalMin * 60;
     let maxDay = 0, goalDays = 0;
     for (const [, v] of st.byDay) { if (v.sec > maxDay) maxDay = v.sec; if (v.sec >= goal) goalDays++; }
-    let early = false, night = false, pomos = 0;
-    const subj = new Set();
+    let early = false, night = false, pomos = 0, swCount = 0, timersDone = 0, notes = 0, lunch = false;
+    const subj = new Set(), modes = new Set(), perDay = new Map(), pomoDay = new Map(), months = new Map();
     for (const s of state.sessions) {
-      const h = new Date(s.start).getHours();
+      const sd = new Date(s.start), h = sd.getHours(), k = dk(s.start);
       if (h < 7) early = true;
       if (h >= 23) night = true;
-      if (s.mode === 'pomodoro' && s.planned && s.dur >= s.planned * 0.99) pomos++;
+      if (h >= 12 && h < 14) lunch = true;
+      const full = s.planned && s.dur >= s.planned * 0.99;
+      if (s.mode === 'pomodoro' && full) { pomos++; pomoDay.set(k, (pomoDay.get(k) || 0) + 1); }
+      if (s.mode === 'timer' && full) timersDone++;
+      if (s.mode === 'stopwatch') swCount++;
+      if (s.mode) modes.add(s.mode);
+      if (s.notes && s.notes.trim()) notes++;
       if (s.subject) subj.add(s.subject);
+      perDay.set(k, (perDay.get(k) || 0) + 1);
+      const mk = sd.getFullYear() * 12 + sd.getMonth();
+      months.set(mk, (months.get(mk) || 0) + s.dur);
     }
+    const maxPerDay = Math.max(0, ...perDay.values());
+    const maxPomoDay = Math.max(0, ...pomoDay.values());
+    const maxMonth = Math.max(0, ...months.values());
+    // comeback: studied again after a gap of 7+ days
+    const days = [...st.byDay.keys()].sort();
+    let comeback = false;
+    for (let i = 1; i < days.length; i++) if ((parseDk(days[i]) - parseDk(days[i - 1])) / 864e5 >= 7) { comeback = true; break; }
+    const tasksDone = Math.max(state.tasksDone || 0, state.tasks.filter((t) => t.done).length);
     // weekly aggregates (weeks start Sunday)
     const weeks = new Map();
     for (const [k, v] of st.byDay) {
@@ -222,7 +239,8 @@
     // true weekend: Saturday and the following Sunday
     weekend = false;
     for (const [k] of st.byDay) { const d = parseDk(k); if (d.getDay() === 6 && st.byDay.has(dk(addDays(d, 1)))) { weekend = true; break; } }
-    return { hours, sessions: st.count, best: sk.best, maxSession: st.maxSession, maxDay, goalDays, early, night, pomos, subjects: subj.size, weekend, perfect, maxWeek };
+    return { hours, sessions: st.count, best: sk.best, maxSession: st.maxSession, maxDay, goalDays, early, night, pomos, subjects: subj.size, weekend, perfect, maxWeek,
+      swCount, timersDone, notes, lunch, modes: modes.size, maxPerDay, maxPomoDay, maxMonth, comeback, tasksDone, goal };
   }
 
   const ACH = [
@@ -247,6 +265,17 @@
     { id: 'pomo-100', name: 'Tomato Pro', desc: 'Complete 100 Pomodoro focus blocks', icon: 'tomato', test: (c) => [c.pomos >= 100, c.pomos / 100] },
     { id: 'labels-5', name: 'Well Rounded', desc: 'Study 5 different subjects', icon: 'tag', test: (c) => [c.subjects >= 5, c.subjects / 5] },
     { id: 'sessions-100', name: 'Centurion', desc: 'Log 100 sessions', icon: 'hash', test: (c) => [c.sessions >= 100, c.sessions / 100] },
+    // 10 more, different kinds
+    { id: 'tasks-10', name: 'Task Slayer', desc: 'Check off 10 tasks', icon: 'check', test: (c) => [c.tasksDone >= 10, c.tasksDone / 10] },
+    { id: 'tasks-50', name: 'List Crusher', desc: 'Check off 50 tasks', icon: 'check', test: (c) => [c.tasksDone >= 50, c.tasksDone / 50] },
+    { id: 'notes-5', name: 'Note Taker', desc: 'Add notes to 5 sessions', icon: 'pen', test: (c) => [c.notes >= 5, c.notes / 5] },
+    { id: 'all-modes', name: 'Explorer', desc: 'Save a session in Timer, Pomodoro and Stopwatch', icon: 'compass', test: (c) => [c.modes >= 3, c.modes / 3] },
+    { id: 'stopwatch-10', name: 'Free Flow', desc: 'Log 10 Stopwatch sessions', icon: 'clock', test: (c) => [c.swCount >= 10, c.swCount / 10] },
+    { id: 'timer-25', name: 'Countdown Champ', desc: 'Run 25 Timer sessions to the end', icon: 'target', test: (c) => [c.timersDone >= 25, c.timersDone / 25] },
+    { id: 'pomo-day-8', name: 'Tomato Harvest', desc: 'Finish 8 Pomodoro blocks in one day', icon: 'tomato', test: (c) => [c.maxPomoDay >= 8, c.maxPomoDay / 8] },
+    { id: 'overachiever', name: 'Overachiever', desc: 'Study 150% of your daily goal in one day', icon: 'bolt', test: (c) => [c.maxDay >= c.goal * 1.5, c.maxDay / (c.goal * 1.5)] },
+    { id: 'month-40', name: 'Monthly Grind', desc: 'Study 40 hours in one month', icon: 'calendar', test: (c) => [c.maxMonth >= 144000, c.maxMonth / 144000] },
+    { id: 'comeback', name: 'Comeback Kid', desc: 'Return to studying after a week away', icon: 'return', test: (c) => [c.comeback, c.comeback ? 1 : 0] },
   ];
 
   function checkAchievements(silent = false) {
@@ -407,6 +436,11 @@
     tag: '<path d="M33 40h17l18 18-15 15-20-18Z" fill="none" stroke="currentColor" stroke-width="4.5" stroke-linejoin="round"/><circle cx="42" cy="49" r="3" fill="currentColor"/>',
     hash: '<path d="M43 37 39 73M61 37l-4 36M33 49h36M31 61h36" stroke="currentColor" stroke-width="4.5" stroke-linecap="round"/>',
     lock: '<rect x="37" y="51" width="26" height="20" rx="4" fill="none" stroke="currentColor" stroke-width="4.5"/><path d="M42 51v-6a8 8 0 0 1 16 0v6" fill="none" stroke="currentColor" stroke-width="4.5"/>',
+    check: '<path d="m35 56 10 10 21-22" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>',
+    pen: '<path d="M34 73h9l22-22-9-9-22 22v9Z M52 46l9 9" fill="none" stroke="currentColor" stroke-width="4.5" stroke-linejoin="round" stroke-linecap="round"/>',
+    compass: '<circle cx="50" cy="55" r="18" fill="none" stroke="currentColor" stroke-width="4.5"/><path d="m58 47-5 11-11 5 5-11Z" fill="currentColor"/>',
+    bolt: '<path d="M54 35 38 58h11l-3 17 16-23H51Z" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>',
+    return: '<path d="M40 46h16a11 11 0 0 1 0 22H42 M46 38l-8 8 8 8" fill="none" stroke="currentColor" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>',
     star: '<path d="m50 36 5.5 11.5 12.5 1.7-9 8.8 2.2 12.5L50 64.6l-11.2 5.9L41 58l-9-8.8 12.5-1.7Z" fill="currentColor"/>',
   };
   let hexId = 0;
@@ -1456,7 +1490,7 @@
   $('#taskList').addEventListener('click', (e) => {
     const b = e.target.closest('[data-t]'); if (!b) return;
     const id = b.closest('li').dataset.id;
-    if (b.dataset.t === 'toggle') { const t = state.tasks.find((x) => x.id === id); t.done = !t.done; }
+    if (b.dataset.t === 'toggle') { const t = state.tasks.find((x) => x.id === id); t.done = !t.done; if (t.done && !t.counted) { t.counted = true; state.tasksDone = (state.tasksDone || 0) + 1; checkAchievements(); } }
     else state.tasks = state.tasks.filter((x) => x.id !== id);
     saveState(); renderTasks();
   });
@@ -1734,7 +1768,7 @@
       const nb = m.querySelector('#notifBtn'); if (nb) nb.onclick = () => { Notification.requestPermission().then(() => closeModal()); };
       const ra = m.querySelector('#resetAll');
       ra.onclick = () => confirmTwice(ra, 'Tap again to erase everything', () => {
-        state.sessions = []; state.tasks = []; state.earned = {}; state.labels = defaultLabels(); state.currentLabel = '';
+        state.sessions = []; state.tasks = []; state.earned = {}; state.tasksDone = 0; state.labels = defaultLabels(); state.currentLabel = '';
         runs = defaultRuns(); saveRuns();
         onDataChange(); afterRunChange(); renderTasks(); closeModal(); toast('All data cleared. Fresh start.', 'check');
       });
