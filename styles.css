@@ -405,11 +405,11 @@ body.plain-digits .timer-flip { display: none; }
 /* ---------- Full screen: time + date only ---------- */
 .full-date, .full-exit, .full-quote, .full-ctrl { display: none; }
 /* Full screen controls: content glides up and shrinks a little while the mouse moves */
-body.is-full .full-wrap { width: 100%; display: flex; flex-direction: column; align-items: center; transform-origin: 50% 45%; transition: transform .5s var(--ease); will-change: transform; }
-body.is-full.show-ui.has-ctrl .full-wrap { transform: translateY(-8vh) scale(.84); }
+body.is-full .full-wrap { width: 100%; display: flex; flex-direction: column; align-items: center; transform-origin: 50% 45%; transition: transform .28s var(--ease); will-change: transform; }
+body.is-full.show-ui.has-ctrl .full-wrap { transform: translateY(-5vh) scale(.95); }
 body.is-full .full-ctrl {
   display: flex; gap: 12px; position: fixed; left: 50%; bottom: calc(10vh + var(--safe-b)); z-index: 30;
-  opacity: 0; pointer-events: none; transform: translate(-50%, 18px); transition: opacity .35s ease, transform .5s var(--ease);
+  opacity: 0; pointer-events: none; transform: translate(-50%, 14px); transition: opacity .2s ease, transform .28s var(--ease);
 }
 body.is-full.show-ui.has-ctrl .full-ctrl { opacity: 1; pointer-events: auto; transform: translate(-50%, 0); }
 body.is-full .full-ctrl .btn { min-width: 140px; }

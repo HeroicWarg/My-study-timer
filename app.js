@@ -1586,7 +1586,6 @@
     [['Enter'], 'Finish and save the session'],
     [['R'], 'Reset without saving'],
     [['F'], 'Full screen'],
-    [[MOD, 'F'], 'Full screen'],
     [['M'], 'Mute or play sound'],
     [['\u2191', '\u2193'], 'Add or remove 5 minutes (Timer)'],
     [['1', '2', '3'], 'Focus, short break, long break'],
@@ -1595,7 +1594,7 @@
     [['Esc'], 'Close menus, leave full screen'],
   ];
   const TIPS = [
-    [[MOD, 'F'], 'full screen'], [['Space'], 'start / pause'], [['Enter'], 'finish session'], [['R'], 'reset'],
+    [['F'], 'full screen'], [['Space'], 'start / pause'], [['Enter'], 'finish session'], [['R'], 'reset'],
     [['M'], 'mute sound'], [['\u2191', '\u2193'], '\u00b15 minutes'], [['1', '2', '3'], 'focus / breaks'],
     [['T', 'P'], 'switch tabs'], [['?'], 'all shortcuts'],
   ];
@@ -1667,7 +1666,7 @@
   });
 
   let overCtrl = false;
-  const hideUiSoon = () => { clearTimeout(uiTimer); uiTimer = setTimeout(() => { if (!overCtrl) document.body.classList.remove('show-ui'); }, 3000); };
+  const hideUiSoon = () => { clearTimeout(uiTimer); uiTimer = setTimeout(() => { if (!overCtrl) document.body.classList.remove('show-ui'); }, 500); };
   ['pointermove', 'pointerdown'].forEach((ev) => document.addEventListener(ev, () => {
     if (!isFull()) return;
     if (!document.body.classList.contains('show-ui')) renderFullCtrl();
