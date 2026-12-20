@@ -765,6 +765,141 @@ input[type="range"] { width: 100%; accent-color: var(--accent); height: 28px; }
 @media (hover: none) {
   .hm-cell:hover { transform: none; }
 }
+/* ==========================================================================
+   Theme characters
+   Each theme owns a numeral face, a tile material and a flip motion.
+   Fonts are digit-only subsets (0-9 and :) stored in /fonts, so they work offline.
+   ========================================================================== */
+@font-face { font-family: "Ember Midnight"; src: url("fonts/midnight.woff2") format("woff2"); font-weight: 100 900; font-display: block; }
+@font-face { font-family: "Ember Paper"; src: url("fonts/paper.woff2") format("woff2"); font-weight: 100 900; font-display: block; }
+@font-face { font-family: "Ember Coal"; src: url("fonts/ember.woff2") format("woff2"); font-weight: 100 900; font-display: block; }
+@font-face { font-family: "Ember Gold"; src: url("fonts/gold.woff2") format("woff2"); font-weight: 100 900; font-display: block; }
+@font-face { font-family: "Ember Rose"; src: url("fonts/rose.woff2") format("woff2"); font-weight: 100 900; font-display: block; }
+@font-face { font-family: "Ember Sage"; src: url("fonts/sage.woff2") format("woff2"); font-weight: 100 900; font-display: block; }
+
+/* Shared tile hardware, tuned per theme with these variables */
+:root {
+  --t-size: .62; --t-track: -0.04em; --t-weight: 600;
+  --t-shadow: 0 1px 0 rgba(255,255,255,.05) inset, 0 2px 3px rgba(0,0,0,.35), 0 18px 34px -8px rgba(0,0,0,.6);
+  --t-pin: #0a0a0a; --t-shade: #000; --t-cast: .5;
+  --t-glow: none;
+  --flip-d: .24s; --flip-d2: .24s;
+  --flip-in: cubic-bezier(.55, .05, .85, .3);
+  --flip-out: cubic-bezier(.15, .7, .35, 1);
+  --flip-bottom: flipBottom;
+}
+.flip { font-size: calc(var(--h) * var(--t-size)); letter-spacing: var(--t-track); font-weight: var(--t-weight); box-shadow: var(--t-shadow); font-synthesis: none; }
+.flip span, .flip .plain { text-shadow: var(--t-glow); }
+.flip .top { box-shadow: inset 0 1px 0 rgba(255,255,255,.05); }
+
+/* Hinge pins on both sides of the seam */
+.flip::before {
+  content: ""; position: absolute; z-index: 4; left: -2px; right: -2px; top: 50%; height: 16%; transform: translateY(-50%); pointer-events: none;
+  background: linear-gradient(var(--t-pin), var(--t-pin)) left / 4px 100% no-repeat, linear-gradient(var(--t-pin), var(--t-pin)) right / 4px 100% no-repeat;
+  border-radius: 2px;
+}
+.no-seam .flip::before, .plain-digits .flip::before { display: none; }
+
+/* Light falls off as a flap turns away and returns as the next one lands */
+.flip .flap::after, .flip .half::after { content: ""; position: absolute; inset: 0; background: var(--t-shade); opacity: 0; pointer-events: none; }
+.flip.anim .ftop { animation: flipTop var(--flip-d) var(--flip-in) forwards; }
+.flip.anim .fbottom { animation: var(--flip-bottom) var(--flip-d2) var(--flip-d) var(--flip-out) forwards; }
+.flip.anim .ftop::after { animation: shadeIn var(--flip-d) var(--flip-in) forwards; }
+.flip.anim .fbottom::after { opacity: calc(var(--t-cast) * .9); animation: shadeOut var(--flip-d2) var(--flip-d) var(--flip-out) forwards; }
+.flip.anim .top::after { opacity: calc(var(--t-cast) * .6); animation: shadeOut var(--flip-d) var(--flip-in) forwards; }
+.flip.anim .bottom::after { animation: castShadow calc(var(--flip-d) * 2) linear forwards; }
+@keyframes shadeIn { to { opacity: var(--t-cast); } }
+@keyframes shadeOut { to { opacity: 0; } }
+@keyframes castShadow { 0% { opacity: 0; } 50% { opacity: calc(var(--t-cast) * .7); } 100% { opacity: 0; } }
+@keyframes flipBottomSpring { 0% { transform: rotateX(90deg); } 62% { transform: rotateX(-14deg); } 82% { transform: rotateX(5deg); } 100% { transform: rotateX(0); } }
+@keyframes flipBottomSettle { 0% { transform: rotateX(90deg); } 78% { transform: rotateX(-5deg); } 100% { transform: rotateX(0); } }
+
+/* Classic: graphite split-flap, a small mechanical settle */
+:root { --flip-bottom: flipBottomSettle; }
+
+/* Midnight: backlit glass for late-night study, slow and smooth */
+[data-tile="midnight"] {
+  --t-font: "Ember Midnight", var(--num-font); --t-weight: 300; --t-size: .55; --t-track: -0.06em;
+  --t-shadow: inset 0 1px 0 rgba(170,200,255,.14), inset 0 0 0 1px rgba(122,167,255,.08), 0 0 0 1px rgba(0,0,0,.4), 0 20px 50px -10px rgba(40,80,200,.28);
+  --t-glow: 0 0 .22em rgba(140,180,255,.45);
+  --t-pin: #2a3550; --t-shade: #02040a; --t-cast: .55;
+  --flip-d: .26s; --flip-d2: .26s; --flip-in: cubic-bezier(.45, 0, .7, .4); --flip-out: cubic-bezier(.25, .6, .3, 1); --flip-bottom: flipBottom;
+}
+[data-tile="midnight"] .flip .top { box-shadow: inset 0 1px 0 rgba(180,205,255,.1); }
+
+/* Paper: desk calendar cardstock with grain; a page that drops and casts a soft shadow */
+[data-tile="paper"] {
+  --t-font: "Ember Paper", Georgia, serif; --t-weight: 400; --t-size: .6; --t-track: -0.02em;
+  --t-shadow: inset 0 0 0 1px rgba(120,95,55,.12), 0 1px 1px rgba(90,60,20,.18), 0 6px 10px -4px rgba(90,60,20,.22), 0 22px 30px -16px rgba(90,60,20,.35);
+  --t-pin: #8f7f62; --t-shade: #5b4626; --t-cast: .32;
+  --flip-d: .25s; --flip-d2: .25s; --flip-bottom: flipBottom;
+}
+[data-tile="paper"] .flip .half, [data-tile="paper"] .flip .flap {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .35 0 0 0 0 .27 0 0 0 0 .15 0 0 0 .09 0'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23n)'/%3E%3C/svg%3E"), linear-gradient(var(--t-top1), var(--t-top2));
+}
+[data-tile="paper"] .flip .bottom, [data-tile="paper"] .flip .fbottom {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .35 0 0 0 0 .27 0 0 0 0 .15 0 0 0 .09 0'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23n)'/%3E%3C/svg%3E"), linear-gradient(var(--t-bot1), var(--t-bot2));
+}
+[data-tile="paper"] .flip .top { box-shadow: inset 0 1px 0 rgba(255,255,255,.7); }
+
+/* Ember: coals. Tall furnace numerals that glow, and breathe while a session runs */
+[data-tile="ember"] {
+  --t-font: "Ember Coal", var(--num-font); --t-weight: 700; --t-size: .74; --t-track: 0;
+  --t-top1: #231b15; --t-top2: #1d1611; --t-bot1: #19130f; --t-bot2: #15100c; --t-seam: #080504;
+  --t-shadow: inset 0 -1px 0 rgba(255,120,30,.18), inset 0 1px 0 rgba(255,220,190,.05), 0 2px 3px rgba(0,0,0,.4), 0 22px 40px -12px rgba(255,90,10,.22);
+  --t-glow: 0 0 .12em rgba(255,110,20,.55), 0 0 .4em rgba(255,80,0,.25);
+  --t-pin: #2b1d13; --t-shade: #000; --t-cast: .55;
+}
+[data-tile="ember"] .flip span, [data-tile="ember"] .flip .plain, [data-tile="ember"] .cd-num { background: linear-gradient(#ffd29a, #ff8a2a 48%, #e2520f); -webkit-background-clip: text; background-clip: text; color: transparent; }
+[data-tile="ember"] .flip span, [data-tile="ember"] .flip .plain, [data-tile="ember"] .cd-num { text-shadow: none; filter: drop-shadow(0 0 .08em rgba(255,100,20,.55)); }
+[data-tile="ember"] body.is-running .flip span, [data-tile="ember"] body.is-running .flip .plain, [data-tile="ember"] body.is-running .cd-num { animation: emberBreathe 3.6s ease-in-out infinite; }
+@keyframes emberBreathe { 50% { filter: drop-shadow(0 0 .2em rgba(255,120,30,.75)); } }
+
+/* Gold: brass and black lacquer, didone numerals in a deco frame, a crisp mechanical snap */
+[data-tile="gold"] {
+  --t-font: "Ember Gold", Didot, "Bodoni 72", serif; --t-weight: 600; --t-size: .58; --t-track: -0.03em;
+  --t-top1: #1c1a14; --t-top2: #17150f; --t-bot1: #14120d; --t-bot2: #100e0a; --t-seam: #050403;
+  --t-shadow: inset 0 1px 0 rgba(255,220,140,.08), 0 0 0 1px rgba(255,199,58,.2), 0 2px 3px rgba(0,0,0,.5), 0 20px 36px -12px rgba(0,0,0,.7);
+  --t-pin: #8a6a1c; --t-shade: #000; --t-cast: .6;
+  --flip-d: .17s; --flip-d2: .26s; --flip-in: cubic-bezier(.6, 0, .9, .4); --flip-bottom: flipBottomSettle;
+}
+[data-tile="gold"] .flip span, [data-tile="gold"] .flip .plain, [data-tile="gold"] .cd-num { background: linear-gradient(#fff0c2, #ffc73a 42%, #b8860b 58%, #ffd977); -webkit-background-clip: text; background-clip: text; color: transparent; }
+
+/* Rose: soft pillowy tiles that land with a spring */
+[data-tile="rose"] {
+  --t-font: "Ember Rose", var(--num-font); --t-weight: 600; --t-size: .62; --t-track: -0.02em;
+  --t-shadow: inset 0 1px 0 rgba(255,255,255,.75), inset 0 0 0 1px rgba(211,58,90,.08), 0 2px 4px rgba(170,40,70,.12), 0 18px 30px -12px rgba(211,58,90,.38);
+  --t-pin: #d79aa8; --t-shade: #7a1a33; --t-cast: .22;
+  --flip-d: .2s; --flip-d2: .32s; --flip-bottom: flipBottomSpring; --flip-out: cubic-bezier(.3, .6, .4, 1);
+}
+[data-tile="rose"] .flip { border-radius: clamp(16px, 2.6vw, 28px); }
+[data-tile="rose"] .flip .top { box-shadow: inset 0 1px 0 rgba(255,255,255,.7); }
+
+/* Sage: a calm botanical serif, slow and unhurried */
+[data-tile="sage"] {
+  --t-font: "Ember Sage", Georgia, serif; --t-weight: 400; --t-size: .76; --t-track: -0.01em;
+  --t-shadow: inset 0 1px 0 rgba(255,255,255,.7), inset 0 0 0 1px rgba(45,70,40,.07), 0 2px 3px rgba(45,70,40,.1), 0 20px 30px -14px rgba(45,70,40,.32);
+  --t-pin: #a3b09e; --t-shade: #1f3a1c; --t-cast: .2;
+  --flip-d: .26s; --flip-d2: .26s; --flip-in: cubic-bezier(.4, 0, .7, .4); --flip-out: cubic-bezier(.2, .55, .3, 1); --flip-bottom: flipBottom;
+}
+[data-tile="sage"] .flip .top { box-shadow: inset 0 1px 0 rgba(255,255,255,.7); }
+
+/* Light themes: tinted shadows instead of black, and a lighter colon */
+[data-tile="paper"] .flip, [data-tile="rose"] .flip, [data-tile="sage"] .flip { box-shadow: var(--t-shadow); }
+
+/* Colons and plain numbers follow the theme's numeral face */
+.flip-colon, .cd-colon { font-family: var(--t-font, var(--num-font)); }
+.cd-num { font-weight: var(--t-weight); letter-spacing: var(--t-track); text-shadow: var(--t-glow); }
+
+/* Theme picker: each swatch previews its numeral face; the chosen one lifts */
+.tile-sw { font-weight: var(--w, 700); transition: transform .2s var(--ease), box-shadow .2s var(--ease); }
+.tile-sw:active { transform: scale(.94); }
+.tile-sw.sel { transform: translateY(-2px); }
+
+/* Switching theme cross-fades the whole page */
+::view-transition-old(root), ::view-transition-new(root) { animation-duration: .45s; animation-timing-function: var(--ease); }
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .001ms !important; animation-iteration-count: 1 !important; transition-duration: .001ms !important; }
+  ::view-transition-old(root), ::view-transition-new(root) { animation: none !important; }
 }

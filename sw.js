@@ -1,16 +1,22 @@
 /* Ember service worker: caches the app shell so it works offline.
    Bump VERSION whenever you deploy changed files. */
-const VERSION = 'ember-v14';
+const VERSION = 'ember-v15';
 const SHELL = [
   './',
   './index.html',
-  './styles.css?v=14',
-  './app.js?v=14',
+  './styles.css?v=15',
+  './app.js?v=15',
   './manifest.json',
   './icons/icon.svg',
   './icons/icon-192.png',
   './icons/icon-512.png',
   './icons/maskable-512.png',
+  './fonts/midnight.woff2',
+  './fonts/paper.woff2',
+  './fonts/ember.woff2',
+  './fonts/gold.woff2',
+  './fonts/rose.woff2',
+  './fonts/sage.woff2',
 ];
 
 self.addEventListener('install', (event) => {
