@@ -1499,6 +1499,7 @@
   let uiTimer = 0;
   const isFull = () => document.body.classList.contains('is-full');
   function setFull(on) {
+    if (!on && isFull()) nextTip();
     document.body.classList.toggle('is-full', on);
     $('#dockFull').classList.toggle('on', on);
     closePopover(); closeDrawer();
@@ -1561,10 +1562,8 @@
     setFull(!!(document.fullscreenElement || document.webkitFullscreenElement));
   }));
   $('#fullExit').addEventListener('click', exitFull);
-  $('#fsHint').addEventListener('click', () => $('#dockFull').click());
   // Ctrl+F (Cmd+F on Mac) toggles full screen
   const isMac = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
-  if (isMac) $('#fsKey').textContent = '\u2318';
   document.addEventListener('keydown', (e) => {
     if (!(e.ctrlKey || e.metaKey) || e.shiftKey || e.altKey || e.key.toLowerCase() !== 'f') return;
     const tag = (e.target.tagName || '').toLowerCase();
@@ -1573,6 +1572,93 @@
     $('#dockFull').click();
   });
   // Show the small exit button briefly when the mouse moves or the screen is tapped.
+  /* Keyboard shortcuts --------------------------------------------------- */
+  const MOD = isMac ? '\u2318' : 'Ctrl';
+  const SHORTCUTS = [
+    [['Space'], 'Start, pause or resume'],
+    [['Enter'], 'Finish and save the session'],
+    [['R'], 'Reset without saving'],
+    [['F'], 'Full screen'],
+    [[MOD, 'F'], 'Full screen'],
+    [['M'], 'Mute or play sound'],
+    [['\u2191', '\u2193'], 'Add or remove 5 minutes (Timer)'],
+    [['1', '2', '3'], 'Focus, short break, long break'],
+    [['T', 'P'], 'Timer tab, Progress tab'],
+    [['?'], 'Show all shortcuts'],
+    [['Esc'], 'Close menus, leave full screen'],
+  ];
+  const TIPS = [
+    [[MOD, 'F'], 'full screen'], [['Space'], 'start / pause'], [['Enter'], 'finish session'], [['R'], 'reset'],
+    [['M'], 'mute sound'], [['\u2191', '\u2193'], '\u00b15 minutes'], [['1', '2', '3'], 'focus / breaks'],
+    [['T', 'P'], 'switch tabs'], [['?'], 'all shortcuts'],
+  ];
+  function renderTip(animate) {
+    const el = $('#fsHint');
+    const [keys, label] = TIPS[(state.tipIdx || 0) % TIPS.length];
+    el.innerHTML = keys.map((k) => `<kbd>${esc(k)}</kbd>`).join(keys.length === 2 && keys[0] === MOD ? ' + ' : ' ') + ' ' + esc(label);
+    if (animate) { el.classList.remove('swap'); void el.offsetWidth; el.classList.add('swap'); }
+  }
+  function nextTip() { state.tipIdx = ((state.tipIdx || 0) + 1) % TIPS.length; saveState(); renderTip(true); }
+  function openShortcuts() {
+    openModal(`<h2>Keyboard shortcuts</h2><p class="sub-t">They work anywhere except while you're typing in a box.</p>
+      <dl class="keys">${SHORTCUTS.map(([k, d]) => `<dt>${k.map((x) => `<kbd>${esc(x)}</kbd>`).join('')}</dt><dd>${esc(d)}</dd>`).join('')}</dl>
+      <div class="modal-actions"><button class="btn primary sm" type="button" data-close>Got it</button></div>`, (m) => { m.querySelector('[data-close]').onclick = closeModal; });
+  }
+  $('#fsHint').addEventListener('click', openShortcuts);
+
+  function resetNoSave() {
+    const m = state.settings.mode, r = runs[m];
+    if (!r || (!r.running && !r.acc)) return;
+    clearRun(r); afterRunChange(); toast('Reset. Nothing was saved.');
+  }
+  function finishSession() {
+    const m = state.settings.mode, r = runs[m];
+    if (!r || (!r.running && !r.acc)) return;
+    if (m === 'timer') timerReset(); else if (m === 'pomodoro') pomoReset(); else swFinish();
+  }
+  function nudgeTimer(deltaMin) {
+    if (state.settings.mode !== 'timer') { toast('\u2191 \u2193 change the Timer mode duration'); return; }
+    const r = runs.timer, e = elapsed(r);
+    r.planned = clamp(r.planned + deltaMin * 60e3, Math.max(60e3, Math.ceil((e + 60e3) / 60e3) * 60e3), 24 * 3600e3 - 1000);
+    saveRuns(); scheduleCompletion(); renderTimer(); renderMini();
+  }
+  function pomoPhase(phase) {
+    const r = runs.pomodoro;
+    if (state.settings.mode !== 'pomodoro') { state.settings.mode = 'pomodoro'; saveState(); renderModeSwitch(); ensureTicker(); }
+    if (r.running || r.acc) { toast('Finish or reset the current block first'); renderLive(); return; }
+    r.phase = phase; saveRuns(); renderPomodoro(); renderLive();
+  }
+  document.addEventListener('keydown', (e) => {
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    const tag = (e.target.tagName || '').toLowerCase();
+    if (['input', 'textarea', 'select'].includes(tag) || e.target.isContentEditable) return;
+    if (e.key === '?') { e.preventDefault(); modal.hidden ? openShortcuts() : closeModal(); return; }
+    if (!modal.hidden) return;
+    const k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
+    const onTimer = currentView === 'timer';
+    const mode = state.settings.mode;
+    switch (k) {
+      case ' ':
+        if (!onTimer || mode === 'clock' || tag === 'button') return;
+        e.preventDefault();
+        ({ timer: () => $('#tStart').click(), pomodoro: () => $('#pStart').click(), stopwatch: () => $('#swStart').click() })[mode]();
+        break;
+      case 'Enter': if (!onTimer || tag === 'button' || tag === 'a') return; e.preventDefault(); finishSession(); break;
+      case 'r': if (onTimer) resetNoSave(); break;
+      case 'f': $('#dockFull').click(); break;
+      case 'm': { const so = state.settings.sound; so.playing = !so.playing; so.playing ? Sound.play(so.type) : Sound.stop(); saveState(); renderSoundDot(); refreshPopover(); toast(so.playing ? 'Sound on' : 'Sound muted'); break; }
+      case 'ArrowUp': if (onTimer) { e.preventDefault(); nudgeTimer(5); } break;
+      case 'ArrowDown': if (onTimer) { e.preventDefault(); nudgeTimer(-5); } break;
+      case '1': if (onTimer) pomoPhase('focus'); break;
+      case '2': if (onTimer) pomoPhase('short'); break;
+      case '3': if (onTimer) pomoPhase('long'); break;
+      case 't': if (isFull()) return; showView('timer'); break;
+      case 'p': if (isFull()) return; showView('progress'); break;
+      default: return;
+    }
+    if (isFull()) renderFullCtrl();
+  });
+
   let overCtrl = false;
   const hideUiSoon = () => { clearTimeout(uiTimer); uiTimer = setTimeout(() => { if (!overCtrl) document.body.classList.remove('show-ui'); }, 3000); };
   ['pointermove', 'pointerdown'].forEach((ev) => document.addEventListener(ev, () => {
@@ -1785,16 +1871,6 @@
   $('#swReset').addEventListener('click', swFinish);
   $('#swGear').addEventListener('click', openSwSettings);
 
-  // Keyboard: Space toggles the active timer when not typing
-  document.addEventListener('keydown', (e) => {
-    if (e.code !== 'Space' || currentView !== 'timer' || !modal.hidden) return;
-    const tag = (e.target.tagName || '').toLowerCase();
-    if (['input', 'textarea', 'select', 'button'].includes(tag) || e.target.isContentEditable) return;
-    const m = state.settings.mode;
-    if (m === 'clock') return;
-    e.preventDefault();
-    ({ timer: () => $('#tStart').click(), pomodoro: () => $('#pStart').click(), stopwatch: () => $('#swStart').click() })[m]();
-  });
 
   /* ------------------------------------------------------------------------
      14. Boot
@@ -1802,6 +1878,7 @@
   loadState();
   checkAchievements(true); saveState();
   applyStyle();
+  renderTip(false);
   renderSoundDot();
   renderTasks();
   routeFromHash();
