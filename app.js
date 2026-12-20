@@ -1660,7 +1660,7 @@
   });
 
   let overCtrl = false;
-  const hideUiSoon = () => { clearTimeout(uiTimer); uiTimer = setTimeout(() => { if (!overCtrl) document.body.classList.remove('show-ui'); }, 3000); };
+  const hideUiSoon = () => { clearTimeout(uiTimer); uiTimer = setTimeout(() => { if (!overCtrl) document.body.classList.remove('show-ui'); }, 500); };
   ['pointermove', 'pointerdown'].forEach((ev) => document.addEventListener(ev, () => {
     if (!isFull()) return;
     if (!document.body.classList.contains('show-ui')) renderFullCtrl();
