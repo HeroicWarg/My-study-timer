@@ -273,7 +273,7 @@
     { id: 'stopwatch-10', name: 'Free Flow', desc: 'Log 10 Stopwatch sessions', icon: 'clock', test: (c) => [c.swCount >= 10, c.swCount / 10] },
     { id: 'timer-25', name: 'Countdown Champ', desc: 'Run 25 Timer sessions to the end', icon: 'target', test: (c) => [c.timersDone >= 25, c.timersDone / 25] },
     { id: 'pomo-day-8', name: 'Tomato Harvest', desc: 'Finish 8 Pomodoro blocks in one day', icon: 'tomato', test: (c) => [c.maxPomoDay >= 8, c.maxPomoDay / 8] },
-    { id: 'overachiever', name: 'Overachiever', desc: 'Study 150% of your daily goal in one day', icon: 'bolt', test: (c) => [c.maxDay >= c.goal * 1.5, c.maxDay / (c.goal * 1.5)] },
+    { id: 'overachiever', name: 'Overachiever', desc: 'Study at least 15 minutes past your daily goal', icon: 'bolt', test: (c) => [c.maxDay >= c.goal + 900, c.maxDay / (c.goal + 900)] },
     { id: 'month-40', name: 'Monthly Grind', desc: 'Study 40 hours in one month', icon: 'calendar', test: (c) => [c.maxMonth >= 144000, c.maxMonth / 144000] },
     { id: 'comeback', name: 'Comeback Kid', desc: 'Return to studying after a week away', icon: 'return', test: (c) => [c.comeback, c.comeback ? 1 : 0] },
   ];
