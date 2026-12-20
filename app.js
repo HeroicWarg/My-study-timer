@@ -1579,7 +1579,6 @@
     [['Enter'], 'Finish and save the session'],
     [['R'], 'Reset without saving'],
     [['F'], 'Full screen'],
-    [[MOD, 'F'], 'Full screen'],
     [['M'], 'Mute or play sound'],
     [['\u2191', '\u2193'], 'Add or remove 5 minutes (Timer)'],
     [['1', '2', '3'], 'Focus, short break, long break'],
@@ -1588,7 +1587,7 @@
     [['Esc'], 'Close menus, leave full screen'],
   ];
   const TIPS = [
-    [[MOD, 'F'], 'full screen'], [['Space'], 'start / pause'], [['Enter'], 'finish session'], [['R'], 'reset'],
+    [['F'], 'full screen'], [['Space'], 'start / pause'], [['Enter'], 'finish session'], [['R'], 'reset'],
     [['M'], 'mute sound'], [['\u2191', '\u2193'], '\u00b15 minutes'], [['1', '2', '3'], 'focus / breaks'],
     [['T', 'P'], 'switch tabs'], [['?'], 'all shortcuts'],
   ];
