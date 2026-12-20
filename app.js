@@ -889,9 +889,10 @@
     }
     renderHeader();
     renderMini();
-    if (document.body.classList.contains('is-full')) renderFullDate();
+    if (document.body.classList.contains('is-full')) { renderFullDate(); renderFullCtrl(); }
   }
   function renderAll() {
+    if (document.body.classList.contains('is-full')) renderFullCtrl();
     renderModeSwitch();
     renderTimer(); renderClock(); renderPomodoro(); renderStopwatch();
     renderGoal(); renderHeader(true); renderAvatar(); renderLabelPickers(); renderMini(); renderTaskBadge(); updateTitle();
@@ -1532,6 +1533,14 @@
     if (who) { const cite = document.createElement('cite'); cite.textContent = `\u2014 ${who}`; el.appendChild(cite); }
     el.style.animation = 'none'; void el.offsetWidth; el.style.animation = '';
   }
+  function renderFullCtrl() {
+    const m = state.settings.mode, r = runs[m];
+    document.body.classList.toggle('has-ctrl', !!r); // the Clock has nothing to control
+    if (!r) return;
+    const idle = !r.running && r.acc === 0;
+    $('#fcToggle').textContent = r.running ? 'Pause' : idle ? 'Start' : 'Resume';
+    $('#fcFinish').hidden = idle;
+  }
   function renderFullDate() {
     $('#fullDate').textContent = fmtDateLong(new Date());
     if (quoteIdx < 0 || Date.now() - quoteAt > 10 * 60e3) pickQuote(); // a fresh quote every 10 minutes
@@ -1564,11 +1573,29 @@
     $('#dockFull').click();
   });
   // Show the small exit button briefly when the mouse moves or the screen is tapped.
+  let overCtrl = false;
+  const hideUiSoon = () => { clearTimeout(uiTimer); uiTimer = setTimeout(() => { if (!overCtrl) document.body.classList.remove('show-ui'); }, 3000); };
   ['pointermove', 'pointerdown'].forEach((ev) => document.addEventListener(ev, () => {
     if (!isFull()) return;
+    if (!document.body.classList.contains('show-ui')) renderFullCtrl();
     document.body.classList.add('show-ui');
-    clearTimeout(uiTimer); uiTimer = setTimeout(() => document.body.classList.remove('show-ui'), 2500);
+    hideUiSoon();
   }, { passive: true }));
+  // Keep the controls up while the pointer rests on them
+  $('#fullCtrl').addEventListener('pointerenter', () => { overCtrl = true; clearTimeout(uiTimer); });
+  $('#fullCtrl').addEventListener('pointerleave', () => { overCtrl = false; hideUiSoon(); });
+  $('#fcToggle').addEventListener('click', () => {
+    const m = state.settings.mode;
+    if (m === 'timer') timerPrimary();
+    else if (m === 'pomodoro') { runs.pomodoro.running ? pauseRun('pomodoro') : startRun('pomodoro'); }
+    else if (m === 'stopwatch') { runs.stopwatch.running ? pauseRun('stopwatch') : startRun('stopwatch'); }
+    renderFullCtrl();
+  });
+  $('#fcFinish').addEventListener('click', () => {
+    const m = state.settings.mode;
+    if (m === 'timer') timerReset(); else if (m === 'pomodoro') pomoReset(); else if (m === 'stopwatch') swFinish();
+    renderFullCtrl();
+  });
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && isFull() && !document.fullscreenElement) setFull(false); });
 
   /* ------------------------------------------------------------------------
