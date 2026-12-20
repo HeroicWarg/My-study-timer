@@ -11,12 +11,6 @@ const SHELL = [
   './icons/icon-192.png',
   './icons/icon-512.png',
   './icons/maskable-512.png',
-  './fonts/midnight.woff2',
-  './fonts/paper.woff2',
-  './fonts/ember.woff2',
-  './fonts/gold.woff2',
-  './fonts/rose.woff2',
-  './fonts/sage.woff2',
 ];
 
 self.addEventListener('install', (event) => {

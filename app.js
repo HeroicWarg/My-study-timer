@@ -1374,14 +1374,14 @@
   function stylePopover(p) {
     const s = state.settings.style;
     const tiles = [
-      ['classic', 'Classic', '#1e1e1e', '#f2f2f2', '#ff7a1a'], ['midnight', 'Midnight', '#12161f', '#dce8ff', '#7aa7ff', "'Ember Midnight'", 300],
-      ['paper', 'Paper', '#ece4d2', '#1c1a16', '#e8681a', "'Ember Paper'", 400], ['ember', 'Ember', '#1d1611', '#ff8a2a', '#ffd29a', "'Ember Coal'", 700],
-      ['gold', 'Gold', '#17150f', '#ffc73a', '#ffc73a', "'Ember Gold'", 600], ['rose', 'Rose', '#f5cdd4', '#d33a5a', '#a8324a', "'Ember Rose'", 600],
-      ['sage', 'Sage', '#e0e7dc', '#2d392c', '#4f7a4a', "'Ember Sage'", 400],
+      ['classic', 'Classic', '#1e1e1e', '#f2f2f2', '#ff7a1a'], ['midnight', 'Midnight', '#12161f', '#dce8ff', '#7aa7ff'],
+      ['paper', 'Paper', '#ece4d2', '#1c1a16', '#e8681a'], ['ember', 'Ember', '#1d1611', '#ff8a2a', '#ffd29a'],
+      ['gold', 'Gold', '#17150f', '#ffc73a', '#ffc73a'], ['rose', 'Rose', '#f5cdd4', '#d33a5a', '#a8324a'],
+      ['sage', 'Sage', '#e0e7dc', '#2d392c', '#4f7a4a'],
     ];
     p.innerHTML = `
       <div class="pop-title">Clock theme</div>
-      <div class="tile-picks">${tiles.map(([k, n, bg, ink, dot, f, w]) => `<button type="button" class="tile-sw ${(s.tile || 'classic') === k ? 'sel' : ''}" data-tile="${k}" style="--a:${bg};--b:${ink};--d:${dot}${f ? ';--f:' + f + ';--w:' + w : ''}" aria-label="${n} theme" data-tip="${n}">5<i></i></button>`).join('')}</div>
+      <div class="tile-picks">${tiles.map(([k, n, bg, ink, dot, f]) => `<button type="button" class="tile-sw ${(s.tile || 'classic') === k ? 'sel' : ''}" data-tile="${k}" style="--a:${bg};--b:${ink};--d:${dot}${f ? ';--f:' + f : ''}" aria-label="${n} theme" data-tip="${n}">5<i></i></button>`).join('')}</div>
       <div class="pop-sep"></div>
       <div class="pop-title">Digits</div>
       <div class="chips">${[['flip', 'Flip clock'], ['plain', 'Plain']].map(([k, n]) => `<button type="button" class="chip ${s.digits === k ? 'sel' : ''}" data-digits="${k}">${n}</button>`).join('')}</div>
