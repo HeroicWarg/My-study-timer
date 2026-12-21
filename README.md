@@ -76,7 +76,7 @@ document, which holds roughly 4,000+ sessions; export a backup now and then.
 
 ## Friends and leaderboard
 
-Needs accounts (above). Open **Progress → Leaderboard**.
+Needs accounts (above). Open the **Leaderboard** tab at the top (shortcut: L).
 - **Add a friend** by typing their username. They get a request (with a badge on the Leaderboard tab) and can
   accept or decline. Only after they accept can you see each other's stats: tap a friend to see today, this week,
   this month, all time, streak, level and the last 7 days, next to your own numbers.

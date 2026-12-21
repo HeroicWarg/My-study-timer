@@ -161,7 +161,20 @@ h1, h2, h3 { margin: 0; font-weight: 600; letter-spacing: -0.01em; }
 .brand-mark { width: 28px; height: 28px; color: var(--accent); }
 .brand-name { font-weight: 650; font-size: 17px; letter-spacing: -0.01em; }
 
-.mainnav { display: flex; gap: 4px; padding: 4px; background: var(--surface); border-radius: var(--pill); border: 1px solid var(--line); }
+.mainnav { position: relative; display: flex; gap: 4px; padding: 4px; background: var(--surface); border-radius: var(--pill); border: 1px solid var(--line); }
+/* Sliding, squishy highlight behind the active tab (moved by moveNavInd in app.js) */
+.nav-ind {
+  position: absolute; top: 4px; bottom: 4px; left: 0; width: 0; z-index: 0;
+  border-radius: var(--pill); background: var(--surface-4); pointer-events: none;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.05), 0 2px 8px rgba(0,0,0,.25);
+  transform-origin: center; will-change: transform, width;
+}
+.mainnav:not(.has-ind) .nav-ind { display: none; }
+.mainnav > .nav-tab, .mainnav > .nav-dd { position: relative; z-index: 1; }
+.mainnav.has-ind .nav-tab.active { background: transparent; }
+.nav-tab.pop { animation: navPop .48s var(--ease); }
+@keyframes navPop { 0% { transform: scale(1); } 40% { transform: scale(.94); } 70% { transform: scale(1.04); } 100% { transform: scale(1); } }
+.nav-ico { width: 17px; height: 17px; flex: none; display: none; }
 .nav-tab {
   display: inline-flex; align-items: center; gap: 6px;
   height: 36px; padding: 0 16px; border-radius: var(--pill);
@@ -733,6 +746,10 @@ input[type="range"] { width: 100%; accent-color: var(--accent); height: 28px; }
   .brand-name { display: none; }
   .mainnav { justify-self: center; }
   .nav-tab { padding: 0 12px; height: 34px; }
+  .nav-tab[data-nav="leaderboard"] .nav-lbl { display: none; }
+  .nav-tab[data-nav="leaderboard"] .nav-ico { display: block; }
+  .nav-tab[data-nav="leaderboard"] { padding: 0 11px; }
+  .nav-tab[data-nav="leaderboard"] .nav-badge { position: absolute; top: -4px; right: -4px; margin: 0; }
   .streak-chip { height: 36px; padding: 0 11px 0 8px; }
   .avatar { width: 36px; height: 36px; }
   main { padding: 16px 12px calc(32px + var(--safe-b)); }
@@ -806,7 +823,7 @@ input[type="range"] { width: 100%; accent-color: var(--accent); height: 28px; }
 /* ==========================================================================
    Leaderboard & friends
    ========================================================================== */
-.nav-badge { display: inline-grid; margin-left: 6px; vertical-align: 1px; }
+.nav-badge { display: inline-grid; margin-left: 2px; vertical-align: 1px; }
 .nav-badge[hidden] { display: none; }
 .lb-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; }
 .lb-period { margin-bottom: 14px; }

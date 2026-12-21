@@ -106,6 +106,7 @@
     raw.tasks = Array.isArray(raw.tasks) ? raw.tasks : [];
     raw.earned = raw.earned || {};
     raw.currentLabel = raw.currentLabel || '';
+    if (!['dashboard', 'sessions', 'achievements'].includes(raw.settings.progressSub)) raw.settings.progressSub = 'dashboard';
     state = raw;
   }
   function saveState(quiet) {
@@ -964,7 +965,6 @@
     $$('#view-progress .sub').forEach((s) => s.classList.toggle('active', s.id === 'sub-' + sub));
     if (sub === 'dashboard') renderDashboard();
     else if (sub === 'sessions') renderSessions();
-    else if (sub === 'leaderboard') { if (window.EmberSocial) window.EmberSocial.render($('#sub-leaderboard')); else $('#sub-leaderboard').innerHTML = '<div class="card empty">Leaderboard is loading…</div>'; }
     else renderAchievements();
   }
 
@@ -1626,14 +1626,14 @@
     [['M'], 'Mute or play sound'],
     [['\u2191', '\u2193'], 'Add or remove 5 minutes (Timer)'],
     [['1', '2', '3'], 'Focus, short break, long break'],
-    [['T', 'P'], 'Timer tab, Progress tab'],
+    [['T', 'P', 'L'], 'Timer, Progress, Leaderboard tabs'],
     [['?'], 'Show all shortcuts'],
     [['Esc'], 'Close menus, leave full screen'],
   ];
   const TIPS = [
     [['F'], 'full screen'], [['Space'], 'start / pause'], [['Enter'], 'finish session'], [['R'], 'reset'],
     [['M'], 'mute sound'], [['\u2191', '\u2193'], '\u00b15 minutes'], [['1', '2', '3'], 'focus / breaks'],
-    [['T', 'P'], 'switch tabs'], [['?'], 'all shortcuts'],
+    [['T', 'P', 'L'], 'switch tabs'], [['?'], 'all shortcuts'],
   ];
   function renderTip(animate) {
     const el = $('#fsHint');
@@ -1697,6 +1697,7 @@
       case '3': if (onTimer) pomoPhase('long'); break;
       case 't': if (isFull()) return; showView('timer'); break;
       case 'p': if (isFull()) return; showView('progress'); break;
+      case 'l': if (isFull()) return; showView('leaderboard'); break;
       default: return;
     }
     if (isFull()) renderFullCtrl();
@@ -1858,22 +1859,69 @@
     if (sub) state.settings.progressSub = sub;
     $$('.view').forEach((v) => v.classList.toggle('active', v.id === 'view-' + view));
     $$('.nav-tab').forEach((t) => t.classList.toggle('active', t.dataset.nav === view));
-    const hash = view === 'timer' ? '#timer' : '#progress/' + state.settings.progressSub;
+    moveNavInd();
+    const hash = view === 'progress' ? '#progress/' + state.settings.progressSub : '#' + view;
     if (location.hash !== hash) history.replaceState(null, '', hash);
     closePopover();
-    if (view === 'progress') renderProgress(); else renderAll();
+    if (view === 'progress') renderProgress();
+    else if (view === 'leaderboard') renderLeaderboard();
+    else renderAll();
     ensureTicker();
     saveState();
     window.scrollTo({ top: 0 });
   }
+  function renderLeaderboard() {
+    const host = $('#lbHost');
+    if (window.EmberSocial) window.EmberSocial.render(host);
+    else if (!host.innerHTML) host.innerHTML = '<div class="card empty">Leaderboard is loading…</div>';
+  }
+
+  // The highlight behind the active top tab. It slides to the new tab and
+  // squishes on the way: the leading edge stretches out first, the trailing
+  // edge catches up, and it settles with a small bounce.
+  let navIndAt = null;
+  function navTarget() {
+    const nav = $('.mainnav'), tab = $(`.mainnav .nav-tab[data-nav="${currentView}"]`);
+    if (!nav || !tab || !tab.offsetWidth) return null;
+    const n = nav.getBoundingClientRect(), t = tab.getBoundingClientRect();
+    return { x: t.left - n.left - nav.clientLeft, w: t.width };
+  }
+  function moveNavInd(instant) {
+    const ind = $('.nav-ind'), to = navTarget();
+    if (!ind || !to) return;
+    $('.mainnav').classList.add('has-ind');
+    const from = navIndAt;
+    navIndAt = to;
+    ind.getAnimations().forEach((a) => a.cancel());
+    ind.style.transform = `translateX(${to.x}px)`;
+    ind.style.width = to.w + 'px';
+    if (instant || !from || reducedMotion || (Math.abs(from.x - to.x) < 1 && Math.abs(from.w - to.w) < 1)) return;
+    const spanX = Math.min(from.x, to.x);
+    const mid = { x: spanX, w: Math.max(from.x + from.w, to.x + to.w) - spanX };
+    const tf = (p, sy) => `translateX(${p.x}px) scaleY(${sy})`;
+    ind.animate([
+      { transform: tf(from, 1), width: from.w + 'px', easing: 'cubic-bezier(.5,0,.75,.45)' },
+      { transform: tf(mid, 0.8), width: mid.w + 'px', offset: 0.42, easing: 'cubic-bezier(.2,.9,.3,1)' },
+      { transform: `translateX(${to.x}px) scale(1.07, .9)`, width: to.w + 'px', offset: 0.74, easing: 'ease-in-out' },
+      { transform: `translateX(${to.x}px) scale(.98, 1.03)`, width: to.w + 'px', offset: 0.88, easing: 'ease-out' },
+      { transform: tf(to, 1), width: to.w + 'px' },
+    ], { duration: 520 });
+    const tab = $(`.mainnav .nav-tab[data-nav="${currentView}"]`);
+    tab.classList.remove('pop'); void tab.offsetWidth; tab.classList.add('pop');
+  }
+  window.addEventListener('resize', () => moveNavInd(true));
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => moveNavInd(true));
+
   function routeFromHash() {
     const h = location.hash.replace('#', '');
-    if (h.startsWith('progress')) { const sub = h.split('/')[1]; showView('progress', ['dashboard', 'sessions', 'achievements', 'leaderboard'].includes(sub) ? sub : null); }
+    if (h === 'leaderboard' || h === 'progress/leaderboard') showView('leaderboard');
+    else if (h.startsWith('progress')) { const sub = h.split('/')[1]; showView('progress', ['dashboard', 'sessions', 'achievements'].includes(sub) ? sub : null); }
     else showView('timer');
   }
   window.addEventListener('hashchange', routeFromHash);
 
   $$('[data-nav="timer"]').forEach((b) => b.addEventListener('click', (e) => { e.preventDefault(); showView('timer'); }));
+  $$('[data-nav="leaderboard"]').forEach((b) => b.addEventListener('click', () => { closeNavMenu(); showView('leaderboard'); }));
   $('#progressTab').addEventListener('click', () => {
     const dd = $('.nav-dd');
     if (currentView !== 'progress') showView('progress');

@@ -15,7 +15,7 @@
   <link rel="manifest" href="manifest.json">
   <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="icons/icon-192.png">
-  <link rel="stylesheet" href="styles.css?v=21">
+  <link rel="stylesheet" href="styles.css?v=22">
 </head>
 <body>
   <header class="topbar">
@@ -28,6 +28,7 @@
     </div>
 
     <nav class="mainnav" aria-label="Main">
+      <span class="nav-ind" aria-hidden="true"></span>
       <button class="nav-tab" data-nav="timer" type="button">Timer</button>
       <div class="nav-dd">
         <button class="nav-tab" data-nav="progress" id="progressTab" type="button" aria-haspopup="true" aria-expanded="false">
@@ -38,9 +39,12 @@
           <button role="menuitem" data-goto="dashboard" type="button">Dashboard</button>
           <button role="menuitem" data-goto="sessions" type="button">Sessions</button>
           <button role="menuitem" data-goto="achievements" type="button">Achievements</button>
-          <button role="menuitem" data-goto="leaderboard" type="button">Leaderboard<span class="badge nav-badge" data-friend-badge hidden></span></button>
         </div>
       </div>
+      <button class="nav-tab" data-nav="leaderboard" type="button" aria-label="Leaderboard">
+        <svg class="nav-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4h8v5a4 4 0 0 1-8 0V4ZM8 6H5v1.5a3 3 0 0 0 3 3M16 6h3v1.5a3 3 0 0 1-3 3M12 13v4M8.5 20.5h7M9.5 17h5v3.5h-5z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <span class="nav-lbl">Leaderboard</span><span class="badge nav-badge" data-friend-badge hidden></span>
+      </button>
     </nav>
 
     <div class="utility">
@@ -247,13 +251,22 @@
           <button class="pill" data-sub="dashboard" role="tab" type="button">Dashboard</button>
           <button class="pill" data-sub="sessions" role="tab" type="button">Sessions</button>
           <button class="pill" data-sub="achievements" role="tab" type="button">Achievements</button>
-          <button class="pill" data-sub="leaderboard" role="tab" type="button">Leaderboard<span class="badge nav-badge" data-friend-badge hidden></span></button>
         </div>
       </div>
       <div class="sub" id="sub-dashboard"></div>
       <div class="sub" id="sub-sessions"></div>
       <div class="sub" id="sub-achievements"></div>
-      <div class="sub" id="sub-leaderboard"></div>
+    </section>
+
+    <!-- ================= LEADERBOARD TAB ================= -->
+    <section class="view" id="view-leaderboard" aria-label="Leaderboard">
+      <div class="prog-head">
+        <div>
+          <h1>Leaderboard</h1>
+          <p class="muted">Study with friends and see who is on top.</p>
+        </div>
+      </div>
+      <div class="sub active lb-host" id="lbHost"></div>
     </section>
   </main>
 
@@ -289,8 +302,8 @@
   <div class="tooltip" id="tooltip" hidden></div>
   <div class="toasts" id="toasts" aria-live="polite"></div>
 
-  <script src="app.js?v=21"></script>
-  <script type="module" src="account.js?v=21"></script>
-  <script type="module" src="social.js?v=21"></script>
+  <script src="app.js?v=22"></script>
+  <script type="module" src="account.js?v=22"></script>
+  <script type="module" src="social.js?v=22"></script>
 </body>
 </html>

@@ -9,7 +9,7 @@
    - On sign in, guest progress on this device is merged into the account.
    - Accounts stay off until firebase-config.js has an apiKey.
    ========================================================================== */
-import { firebaseConfig } from './firebase-config.js?v=21';
+import { firebaseConfig } from './firebase-config.js?v=22';
 
 const FB = 'https://www.gstatic.com/firebasejs/13.5.1';
 const CHOICE_KEY = 'ember.authChoice';   // 'guest' once someone picks guest mode
