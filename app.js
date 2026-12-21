@@ -108,9 +108,11 @@
     raw.currentLabel = raw.currentLabel || '';
     state = raw;
   }
-  function saveState() {
+  function saveState(quiet) {
     try { localStorage.setItem(KEY, JSON.stringify(state)); }
     catch (e) { toast('Could not save. Browser storage may be full.'); }
+    // account.js listens for this to sync the account to the cloud
+    if (!quiet) window.dispatchEvent(new CustomEvent('ember:saved'));
   }
   /* ------------------------------------------------------------------------
      3. Stats
@@ -1731,7 +1733,8 @@
     const s = state.settings;
     openModal(`
       <h2>Profile & settings</h2>
-      <p class="sub-t">Everything is stored on this device only.</p>
+      <p class="sub-t">${window.EmberAccount && window.EmberAccount.signedIn() ? 'Your progress is saved to your account.' : 'Everything is stored on this device only.'}</p>
+      <div id="accountSec"></div>
       <form id="setForm">
         <label class="field"><span>Display name</span><input name="name" maxlength="32" value="${esc(s.name)}" autocomplete="name"></label>
         <div class="field-row">
@@ -1763,6 +1766,7 @@
         dataVersion++; checkAchievements(); saveState(); renderAll(); if (currentView === 'progress') renderProgress();
         closeModal(); toast('Settings saved', 'check');
       };
+      if (window.EmberAccount) window.EmberAccount.renderSettings(m.querySelector('#accountSec'));
       m.querySelector('#exportBtn').onclick = exportData;
       m.querySelector('#importFile').onchange = (e) => importData(e.target.files[0]);
       const nb = m.querySelector('#notifBtn'); if (nb) nb.onclick = () => { Notification.requestPermission().then(() => closeModal()); };
@@ -1928,6 +1932,18 @@
   updateWakeLock();
   // Low-frequency refresh (day rollover, greeting) when idle and visible
   setInterval(() => { if (document.hidden) return; if (todayKey() !== lastDay) tick(); if (currentView === 'progress') $('#greeting').textContent = greeting(); }, 30000);
+
+  // Small bridge so account.js (login, guest mode, cloud sync) can read and replace the data
+  window.EmberApp = {
+    getData: () => JSON.parse(JSON.stringify(state)),
+    setData(d) {
+      localStorage.setItem(KEY, JSON.stringify(d));
+      loadState(); dataVersion++; checkAchievements(true); saveState(true);
+      applyStyle(); renderAll(); renderTasks(); if (currentView === 'progress') renderProgress();
+    },
+    openModal, closeModal, toast, esc,
+  };
+  window.dispatchEvent(new CustomEvent('ember:ready'));
 
   if ('serviceWorker' in navigator && location.protocol !== 'file:') {
     window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
