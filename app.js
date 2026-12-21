@@ -964,6 +964,7 @@
     $$('#view-progress .sub').forEach((s) => s.classList.toggle('active', s.id === 'sub-' + sub));
     if (sub === 'dashboard') renderDashboard();
     else if (sub === 'sessions') renderSessions();
+    else if (sub === 'leaderboard') { if (window.EmberSocial) window.EmberSocial.render($('#sub-leaderboard')); else $('#sub-leaderboard').innerHTML = '<div class="card empty">Leaderboard is loading…</div>'; }
     else renderAchievements();
   }
 
@@ -1867,7 +1868,7 @@
   }
   function routeFromHash() {
     const h = location.hash.replace('#', '');
-    if (h.startsWith('progress')) { const sub = h.split('/')[1]; showView('progress', ['dashboard', 'sessions', 'achievements'].includes(sub) ? sub : null); }
+    if (h.startsWith('progress')) { const sub = h.split('/')[1]; showView('progress', ['dashboard', 'sessions', 'achievements', 'leaderboard'].includes(sub) ? sub : null); }
     else showView('timer');
   }
   window.addEventListener('hashchange', routeFromHash);
@@ -1941,7 +1942,32 @@
       loadState(); dataVersion++; checkAchievements(true); saveState(true);
       applyStyle(); renderAll(); renderTasks(); if (currentView === 'progress') renderProgress();
     },
-    openModal, closeModal, toast, esc,
+    openModal, closeModal, toast, esc, fmtHM,
+    // A small summary of this person's progress, shared with friends (social.js)
+    publicStats() {
+      const today = startOfDay(), tk = todayKey(), st = stats();
+      const weekStart = addDays(today, -today.getDay());
+      const monthStart = new Date(today.getFullYear(), today.getMonth(), 1);
+      const tomorrow = addDays(today, 1);
+      const sk = streakInfo(0);
+      const hours = st.total / 3600;
+      const ri = rankIndex(hours, st.count);
+      const last7 = [];
+      for (let i = 6; i >= 0; i--) last7.push(Math.round(daySec(dk(addDays(today, -i)))));
+      return {
+        name: (state.settings.name || '').slice(0, 32),
+        today: Math.round(daySec(tk)), dayKey: tk,
+        week: Math.round(rangeTotals(weekStart, tomorrow).sec), weekKey: dk(weekStart),
+        month: Math.round(rangeTotals(monthStart, tomorrow).sec), monthKey: tk.slice(0, 7),
+        total: Math.round(st.total), sessions: st.count,
+        streak: sk.current, best: sk.best,
+        level: levelInfo(hours).level, rank: ri >= 0 ? RANKS[ri].name : 'Unranked',
+        goalMin: state.settings.dailyGoalMin, last7,
+        achievements: ACH.filter((a) => state.earned[a.id]).length,
+      };
+    },
+    keys() { const t = startOfDay(); return { dayKey: todayKey(), yKey: dk(addDays(t, -1)), weekKey: dk(addDays(t, -t.getDay())), monthKey: todayKey().slice(0, 7) }; },
+    shortDay: (i) => WD_SHORT[addDays(startOfDay(), i - 6).getDay()],
   };
   window.dispatchEvent(new CustomEvent('ember:ready'));
 

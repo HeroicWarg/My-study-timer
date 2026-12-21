@@ -11,6 +11,7 @@ All data stays in the browser's `localStorage` on each device.
 | `styles.css` | Dark theme, layout, animations |
 | `app.js` | Timers, data, stats, achievements, sound |
 | `account.js` | Login page, guest mode and cloud sync (optional, uses Firebase) |
+| `social.js` | Friends and leaderboard (needs accounts) |
 | `firebase-config.js` | Your Firebase keys. Empty = guest mode only |
 | `firestore.rules` | Database rules to paste into Firebase |
 | `manifest.json` | Lets you install it as an app |
@@ -72,6 +73,18 @@ Notes: a username is turned into a placeholder login email behind the scenes, so
 works after an email is linked. Anyone who knows an exact username can look up the email linked to it
 (that's how username sign-in works without a server). Each account's data is stored in one Firestore
 document, which holds roughly 4,000+ sessions; export a backup now and then.
+
+## Friends and leaderboard
+
+Needs accounts (above). Open **Progress → Leaderboard**.
+- **Add a friend** by typing their username. They get a request (with a badge on the Leaderboard tab) and can
+  accept or decline. Only after they accept can you see each other's stats: tap a friend to see today, this week,
+  this month, all time, streak, level and the last 7 days, next to your own numbers.
+- **Leaderboard** ranks you and your friends by Today, Week, Month or All time. **Everyone** shows people who
+  turned on "Show me on the global leaderboard" (off by default).
+- Removing a friend (tap × twice) stops sharing both ways.
+- If you set up Firebase before this feature, paste the new `firestore.rules` into the Rules tab again and publish.
+- Stats are a summary each person's app uploads, so a determined person could fake their own numbers.
 
 ## Your data
 

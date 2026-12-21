@@ -9,7 +9,7 @@
    - On sign in, guest progress on this device is merged into the account.
    - Accounts stay off until firebase-config.js has an apiKey.
    ========================================================================== */
-import { firebaseConfig } from './firebase-config.js?v=19';
+import { firebaseConfig } from './firebase-config.js?v=21';
 
 const FB = 'https://www.gstatic.com/firebasejs/13.5.1';
 const CHOICE_KEY = 'ember.authChoice';   // 'guest' once someone picks guest mode
@@ -50,7 +50,12 @@ window.EmberAccount = {
   signedIn: () => !!cur,
   renderSettings,
   openLogin: (view) => showAuth(view || 'signin'),
+  configured: () => configured,
+  // Used by social.js (friends + leaderboard)
+  ctx: () => (cur && db && profile && profile.username ? { F, db, user: cur, username: profile.username } : null),
+  status: () => (!configured ? 'off' : loadFailed ? 'offline' : !F || !authResolved ? 'loading' : cur ? (profile && profile.username ? 'in' : 'naming') : 'out'),
 };
+const announce = () => window.dispatchEvent(new CustomEvent('ember:auth'));
 
 if (configured) boot();
 
@@ -63,6 +68,7 @@ async function boot() {
   } catch (e) {
     // Offline or blocked: the app keeps working on local data
     loadFailed = true;
+    announce();
     return;
   }
   const app = F.initializeApp(firebaseConfig);
@@ -84,6 +90,7 @@ async function boot() {
       if (first && !localStorage.getItem(CHOICE_KEY)) showAuth('signin');
     }
     paintAvatar();
+    announce();
   });
 
   window.addEventListener('ember:saved', () => {
@@ -241,6 +248,7 @@ async function signUp(username, password) {
   hideAuth();
   await afterSignIn(cur);
   paintAvatar();
+  announce();
   App().toast(`Welcome, @${esc(u)}`, 'check');
 }
 
@@ -474,7 +482,7 @@ function showAuth(view) {
         const u = normName(f.u.value);
         if (!NAME_RE.test(u)) throw new Error('Usernames are 3 to 20 characters: letters, numbers, dot or underscore.');
         await claimName(cur, u, cur.email);
-        hideAuth(); paintAvatar(); App().toast(`Welcome, @${esc(u)}`, 'check');
+        hideAuth(); paintAvatar(); announce(); App().toast(`Welcome, @${esc(u)}`, 'check');
       }
     } catch (ex) { err.classList.remove('ok'); err.textContent = errText(ex); }
     if (btn.isConnected) btn.disabled = false;
