@@ -1,14 +1,14 @@
 /* Ember service worker: caches the app shell so it works offline.
    Bump VERSION whenever you deploy changed files. */
-const VERSION = 'ember-v20';
+const VERSION = 'ember-v21';
 const SHELL = [
   './',
   './index.html',
-  './styles.css?v=20',
-  './app.js?v=20',
-  './account.js?v=20',
-  './firebase-config.js?v=20',
-  './social.js?v=20',
+  './styles.css?v=21',
+  './app.js?v=21',
+  './account.js?v=21',
+  './firebase-config.js?v=21',
+  './social.js?v=21',
   './manifest.json',
   './icons/icon.svg',
   './icons/icon-192.png',
