@@ -28,7 +28,7 @@ let myPublic = false;
 let lastPub = '', pubTimer = 0;
 let seenIncoming = null;
 const ui = { period: 'week', scope: 'friends' };
-let root = null;           // the Progress > Leaderboard container while it is on screen
+let root = null;           // the the Leaderboard tab container while it is on screen
 
 window.EmberSocial = { render };
 
@@ -212,7 +212,7 @@ function paintBadge() {
 }
 
 function repaint() {
-  if (root && root.isConnected && root.classList.contains('active')) render(root);
+  if (root && root.isConnected && root.closest('.view.active')) render(root);
 }
 
 function render(el) {
@@ -239,7 +239,7 @@ function render(el) {
     el.innerHTML = `
       <div class="card lb-card">
         <div class="lb-head">
-          <span class="card-title">Leaderboard</span>
+          <span class="card-title">Rankings</span>
           <div class="pillbar lb-scope" role="tablist" aria-label="Who to rank">
             <button class="pill sm" type="button" data-scope="friends">Friends</button>
             <button class="pill sm" type="button" data-scope="everyone">Everyone</button>
@@ -404,4 +404,4 @@ function openProfile(uid) {
 
 // app.js may have drawn the Leaderboard tab before this file loaded
 if (App()) repaint(); else window.addEventListener('ember:ready', repaint);
-setTimeout(() => { const el = document.getElementById('sub-leaderboard'); if (el && el.classList.contains('active')) render(el); }, 0);
+setTimeout(() => { const el = document.getElementById('lbHost'); if (el && el.closest('.view.active')) render(el); }, 0);
