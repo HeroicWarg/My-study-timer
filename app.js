@@ -65,7 +65,7 @@
     streakMin: 15,
     mode: 'timer',
     clock24: false,
-    pomo: { focus: 25, short: 5, long: 15, longEvery: 4, autoBreak: true, autoFocus: false },
+    pomo: { focus: 25, short: 5, long: 15, longEvery: 4, autoBreak: true, autoFocus: false, view: 'separate' },
     stopwatch: { chimeEvery: 0 },
     sound: { type: 'brown', volume: 0.45, playing: false, chime: true },
     style: { accent: 'orange', numFont: 'sans', seam: true, wakeLock: true, digits: 'flip', tile: 'classic' },
@@ -562,7 +562,7 @@
     }
   }
   const flips = {};
-  ['tmH', 'tmM', 'tmS', 'clkH', 'clkM', 'clkS', 'pomM', 'pomS', 'swH', 'swM', 'swS'].forEach((id) => { flips[id] = new Flip(document.getElementById(id)); });
+  ['tmH', 'tmM', 'tmS', 'clkH', 'clkM', 'clkS', 'pomH', 'pomM', 'pomS', 'swH', 'swM', 'swS'].forEach((id) => { flips[id] = new Flip(document.getElementById(id)); });
 
   /* ------------------------------------------------------------------------
      8. Timer engine (Timer, Pomodoro, Stopwatch)
@@ -578,6 +578,22 @@
   const elapsed = (r, now = Date.now()) => r.acc + (r.running ? now - r.startedAt : 0);
   const anyRunning = () => runs.timer.running || runs.pomodoro.running || runs.stopwatch.running;
   const phaseMs = (phase) => state.settings.pomo[phase] * 60e3;
+
+  // What the Pomodoro shows. Separate: the current phase counts down on its own.
+  // Combined: focus and the break after it are one countdown (50 + 10 reads as 1 hour).
+  // This only changes the display. Phases still run and save one at a time.
+  function pomoShown() {
+    const r = runs.pomodoro, p = state.settings.pomo, isFocus = r.phase === 'focus';
+    const dur = phaseMs(r.phase), e = Math.min(elapsed(r), dur);
+    const combined = p.view === 'combined';
+    const brk = isFocus ? ((r.count + 1) % p.longEvery === 0 ? 'long' : 'short') : r.phase;
+    const focusMs = phaseMs('focus'), breakMs = phaseMs(brk);
+    return {
+      combined, isFocus, brk, focusMs, breakMs, elapsedMs: e, phaseLeft: dur - e,
+      sec: Math.ceil((dur - e + (combined && isFocus ? breakMs : 0)) / 1000),
+      hours: combined && focusMs + breakMs >= 3600e3,
+    };
+  }
 
   function startRun(mode) {
     for (const m of ['timer', 'pomodoro', 'stopwatch']) if (m !== mode && runs[m].running) pauseRun(m);
@@ -825,12 +841,17 @@
 
   function renderPomodoro() {
     pomoDayCheck();
-    const r = runs.pomodoro, dur = phaseMs(r.phase);
-    const e = Math.min(elapsed(r), dur);
-    const rem = Math.ceil((dur - e) / 1000);
-    const mm = Math.floor(rem / 60), ss = rem % 60;
-    flips.pomM.set(pad(mm)); flips.pomS.set(pad(ss));
-    const isFocus = r.phase === 'focus';
+    const r = runs.pomodoro, v = pomoShown(), { isFocus, elapsedMs: e, sec: rem } = v;
+    const panel = $('#pomoPanel');
+    panel.classList.toggle('combined', v.combined);
+    panel.classList.toggle('on-break', !isFocus);
+    panel.classList.toggle('has-hours', v.hours);
+    flips.pomH.set(pad(Math.floor(rem / 3600)));
+    flips.pomM.set(pad(Math.floor((v.hours ? rem % 3600 : rem) / 60))); flips.pomS.set(pad(rem % 60));
+    $('#pomoBar').style.gridTemplateColumns = `${v.focusMs}fr ${v.breakMs}fr`;
+    $('#pomoBarFocus').style.transform = `scaleX(${isFocus ? e / v.focusMs : 1})`;
+    $('#pomoBarBreak').style.transform = `scaleX(${isFocus ? 0 : e / v.breakMs})`;
+    $$('#pomoView button').forEach((b) => { const on = (b.dataset.pomoview === 'combined') === v.combined; b.classList.toggle('active', on); b.setAttribute('aria-pressed', on); });
     const sp = $('#pomoStatus');
     sp.className = 'status-pill' + (isFocus ? '' : ' break') + (r.running ? ' live' : '');
     sp.querySelector('b').textContent = isFocus ? 'Focus Time' : r.phase === 'long' ? 'Long Break' : 'Short Break';
@@ -843,8 +864,9 @@
     for (const s of state.sessions) if (s.mode === 'pomodoro' && dk(s.start) === tk) sec += s.dur;
     if (isFocus) sec += e / 1000;
     sec = Math.floor(sec);
-    const next = isFocus ? (((r.count + 1) % state.settings.pomo.longEvery === 0) ? 'Long break' : 'Break') : 'Focus';
-    $('#pomoFoot').textContent = `${Math.floor(sec / 60)}m ${sec % 60}s focused today · Next: ${next}`;
+    const brkName = v.brk === 'long' ? 'Long break' : 'Break';
+    const next = !isFocus ? 'Next: Focus' : v.combined ? `${brkName} in ${fmtHM(Math.ceil(v.phaseLeft / 60e3) * 60)}` : `Next: ${brkName}`;
+    $('#pomoFoot').textContent = `${Math.floor(sec / 60)}m ${sec % 60}s focused today · ${next}`;
   }
 
   function renderStopwatch() {
@@ -889,10 +911,13 @@
     const doc = miniDoc();
     let txt = '--:--';
     if (mode === 'timer') { const r = runs.timer; const rem = Math.ceil((r.planned - Math.min(elapsed(r), r.planned)) / 1000); txt = fmtClock(rem); }
-    else if (mode === 'pomodoro') { const r = runs.pomodoro; const d = phaseMs(r.phase); txt = fmtClock(Math.ceil((d - Math.min(elapsed(r), d)) / 1000)); }
+    else if (mode === 'pomodoro') txt = fmtClock(pomoShown().sec);
     else if (mode === 'stopwatch') txt = fmtClock(Math.floor(elapsed(runs.stopwatch) / 1000));
     else { const d = new Date(); txt = state.settings.clock24 ? `${pad(d.getHours())}:${pad(d.getMinutes())}` : `${d.getHours() % 12 || 12}:${pad(d.getMinutes())}`; }
     doc.getElementById('miniTime').textContent = txt;
+    const tint = mode === 'pomodoro' && state.settings.pomo.view === 'combined';
+    miniEl.classList.toggle('combined', tint);
+    miniEl.classList.toggle('on-break', tint && runs.pomodoro.phase !== 'focus');
     const lbl = mode === 'pomodoro' ? (runs.pomodoro.phase === 'focus' ? 'Focus' : 'Break') : MODE_NAMES[mode];
     doc.getElementById('miniLabel').textContent = state.currentLabel && mode !== 'clock' ? `${lbl} · ${state.currentLabel}` : lbl;
     const tg = doc.getElementById('miniToggle');
@@ -911,7 +936,7 @@
     if (!m) { document.title = 'Ember · Study Timer'; return; }
     let sec;
     if (m === 'timer') sec = Math.ceil((runs.timer.planned - elapsed(runs.timer)) / 1000);
-    else if (m === 'pomodoro') sec = Math.ceil((phaseMs(runs.pomodoro.phase) - elapsed(runs.pomodoro)) / 1000);
+    else if (m === 'pomodoro') sec = pomoShown().sec;
     else sec = Math.floor(elapsed(runs.stopwatch) / 1000);
     document.title = `${fmtClock(Math.max(0, sec))} · ${state.currentLabel || MODE_NAMES[m]} — Ember`;
   }
@@ -1959,6 +1984,10 @@
   $('#pReset').addEventListener('click', pomoReset);
   $('#pSkip').addEventListener('click', pomoSkip);
   $('#pomoGear').addEventListener('click', openPomoSettings);
+  $('#pomoView').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-pomoview]'); if (!b) return;
+    state.settings.pomo.view = b.dataset.pomoview; saveState(); renderLive(); updateTitle();
+  });
 
   $('#swStart').addEventListener('click', () => { runs.stopwatch.running ? pauseRun('stopwatch') : startRun('stopwatch'); });
   $('#swReset').addEventListener('click', swFinish);

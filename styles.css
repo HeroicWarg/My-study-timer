@@ -349,6 +349,23 @@ main { max-width: var(--maxw); margin: 0 auto; padding: 24px 20px calc(40px + va
 .viewtoggle button svg { width: 15px; height: 15px; }
 .viewtoggle button.active { background: var(--surface-4); color: var(--text); }
 .viewtoggle button:hover { color: var(--text); }
+/* Pomodoro: focus + break as one countdown. Orange while focusing, teal on the break, in every theme. */
+.panel.combined, .mini.combined { --accent: #ff8a2a; --accent-2: #ffab66; --accent-soft: rgba(255,138,42,.15); --pomo-focus: #ff8a2a; --pomo-break: #2dd4bf; --on-accent: #111; }
+.panel.combined.on-break, .mini.combined.on-break { --accent: #2dd4bf; --accent-2: #7ae8d9; --accent-soft: rgba(45,212,191,.15); }
+:is([data-tile="paper"], [data-tile="rose"], [data-tile="sage"]) :is(.panel, .mini).combined { --accent: #c84e05; --accent-2: #a84000; --accent-soft: rgba(200,78,5,.13); --pomo-focus: #c84e05; --pomo-break: #0b7a70; --on-accent: #fff; }
+:is([data-tile="paper"], [data-tile="rose"], [data-tile="sage"]) :is(.panel, .mini).combined.on-break { --accent: #0b7a70; --accent-2: #07655c; --accent-soft: rgba(11,122,112,.13); }
+.panel.combined .flip, .plain-digits .panel.combined .flip, .mini.combined .mini-time { color: var(--accent); transition: color .6s var(--ease); }
+.panel.combined .status-pill { background: var(--accent-soft); color: var(--accent-2); }
+.panel.combined .status-pill i { background: var(--accent); }
+.panel.combined .btn.primary { background: var(--accent); color: var(--on-accent); }
+#pomoPanel:not(.has-hours) #pomH, #pomoPanel:not(.has-hours) .pom-hc { display: none; }
+#pomoPanel.has-hours .flip { --h: clamp(84px, 18vw, 180px); }
+.pomo-bar { display: none; gap: 4px; width: min(520px, 90%); height: 6px; }
+.panel.combined .pomo-bar { display: grid; }
+.pomo-bar span { overflow: hidden; border-radius: 6px; min-width: 0; background: color-mix(in srgb, var(--pomo-focus) 22%, var(--surface-3)); }
+.pomo-bar span + span { background: color-mix(in srgb, var(--pomo-break) 22%, var(--surface-3)); }
+.pomo-bar i { display: block; height: 100%; border-radius: inherit; background: var(--pomo-focus); transform-origin: left; transform: scaleX(0); transition: transform .4s linear; }
+.pomo-bar span + span i { background: var(--pomo-break); }
 .flip-unit { display: flex; flex-direction: column; align-items: center; gap: 12px; }
 .timer-flip .flip { --h: clamp(84px, 18vw, 180px); }
 body:not(.plain-digits) #cdDisplay { display: none; }
@@ -429,7 +446,7 @@ body.is-full .full-ctrl .btn { min-width: 140px; }
 body.is-full { overflow: hidden; }
 body.is-full .topbar, body.is-full #modeSwitch, body.is-full .goal, body.is-full .dock,
 body.is-full .panel-top, body.is-full .panel > .row, body.is-full .controls, body.is-full .footnote,
-body.is-full .cd-progress, body.is-full .setdur, body.is-full .mini, body.is-full .drawer, body.is-full .scrim { display: none !important; }
+body.is-full .cd-progress, body.is-full .pomo-bar, body.is-full .setdur, body.is-full .mini, body.is-full .drawer, body.is-full .scrim { display: none !important; }
 body.is-full main { max-width: none; padding: 0; }
 body.is-full #view-timer { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 100vh; min-height: 100dvh; padding: var(--safe-t) var(--safe-r) var(--safe-b) var(--safe-l); }
 body.is-full .stage { background: transparent; border: 0; min-height: 0; padding: 0; width: 100%; }
@@ -440,6 +457,7 @@ body.is-full .flip { --h: min(44vh, 26vw); }
 body.is-full .flip.small { --h: min(24vh, 13vw); }
 body.is-full #pomM, body.is-full #pomS { --h: min(52vh, 36vw); }
 body.is-full #swH, body.is-full #swM, body.is-full #swS, body.is-full .timer-flip .flip { --h: min(44vh, 25vw); }
+body.is-full #pomoPanel.has-hours .flip { --h: min(44vh, 25vw); }
 body.is-full .flip-colon { font-size: min(14vh, 8vw); }
 body.is-full .flip-unit { gap: 2vh; }
 body.is-full .cd-label { font-size: clamp(11px, 1.6vh, 16px); }
@@ -757,6 +775,7 @@ input[type="range"] { width: 100%; accent-color: var(--accent); height: 28px; }
   .card { padding: 18px; border-radius: 18px; }
   .dock-btn span { display: none; }
   .viewtoggle button span { display: none; }
+  #pomoView button span { display: inline; }
   .viewtoggle button { padding: 0 10px; }
   #modeSwitch { width: 100%; }
   #modeSwitch .pill { flex: 1; padding: 0 8px; font-size: 14px; }
@@ -776,7 +795,7 @@ input[type="range"] { width: 100%; accent-color: var(--accent); height: 28px; }
 }
 @media (max-width: 380px) {
   .flip { --h: 96px; }
-  #swH, #swM, #swS { --h: 76px; }
+  #swH, #swM, #swS, #pomoPanel.has-hours .flip { --h: 76px; }
   .flip.small { --h: 60px; }
   .nav-tab { padding: 0 10px; font-size: 14px; }
 }

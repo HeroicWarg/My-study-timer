@@ -15,7 +15,7 @@
   <link rel="manifest" href="manifest.json">
   <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="icons/icon-192.png">
-  <link rel="stylesheet" href="styles.css?v=22">
+  <link rel="stylesheet" href="styles.css?v=23">
 </head>
 <body>
   <header class="topbar">
@@ -139,7 +139,7 @@
         </div>
 
         <!-- Pomodoro -->
-        <div class="panel" data-panel="pomodoro">
+        <div class="panel" data-panel="pomodoro" id="pomoPanel">
           <div class="panel-top">
             <span class="status-pill" id="pomoStatus"><i></i><b>Focus Time</b></span>
             <span class="muted tnum" id="pomoCount">Session 1</span>
@@ -150,12 +150,21 @@
           </div>
           <div class="flipwrap">
             <div class="fliprow">
+              <div class="flip" id="pomH"></div>
+              <span class="flip-colon pom-hc">:</span>
               <div class="flip" id="pomM"></div>
               <span class="flip-colon">:</span>
               <div class="flip" id="pomS"></div>
             </div>
           </div>
-          <div class="row center"><div class="labelpick" data-labelpick></div></div>
+          <div class="pomo-bar" id="pomoBar" aria-hidden="true"><span><i id="pomoBarFocus"></i></span><span><i id="pomoBarBreak"></i></span></div>
+          <div class="row wrap center gap-s">
+            <div class="labelpick" data-labelpick></div>
+            <div class="viewtoggle" id="pomoView" role="group" aria-label="Focus and break display">
+              <button type="button" data-pomoview="separate" title="Focus and break count down one at a time"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 8.5h9v7h-9zM16.5 8.5h4v7h-4z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg><span>Separate</span></button>
+              <button type="button" data-pomoview="combined" title="Focus and break as one countdown"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 8.5h17v7h-17zM14.5 8.5v7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg><span>Combined</span></button>
+            </div>
+          </div>
           <div class="controls">
             <button class="btn ghost" id="pReset" type="button">Reset</button>
             <button class="btn primary" id="pStart" type="button">Start</button>
@@ -302,8 +311,8 @@
   <div class="tooltip" id="tooltip" hidden></div>
   <div class="toasts" id="toasts" aria-live="polite"></div>
 
-  <script src="app.js?v=22"></script>
-  <script type="module" src="account.js?v=22"></script>
-  <script type="module" src="social.js?v=22"></script>
+  <script src="app.js?v=23"></script>
+  <script type="module" src="account.js?v=23"></script>
+  <script type="module" src="social.js?v=23"></script>
 </body>
 </html>
